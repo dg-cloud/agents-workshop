@@ -35,14 +35,19 @@ def recall() -> str:
     return "\n".join(f"{k}: {v}" for k, v in rows) or "nothing saved yet"
 
 
+def instructions(context, agent) -> str:
+    # Runs at the start of every run, so saved memory is in the prompt before the model decides anything.
+    # Relying on the model to call a recall tool first is unreliable: smaller models skip it.
+    return (
+        "You research the AI coding assistant market for this user. Cite sources as [title, date].\n"
+        "Shape every answer around these saved preferences:\n" + recall()
+    )
+
+
 agent = Agent(
     name="Researcher",
-    instructions=(
-        "You research the AI coding assistant market for this user. "
-        "Your first action in every conversation is to call recall, before any other tool, "
-        "and you shape every answer around what it returns. Cite sources as [title, date]."
-    ),
-    tools=[function_tool(f) for f in (market.list_changes, market.lookup_product, market.search_docs, remember, recall)],
+    instructions=instructions,
+    tools=[function_tool(f) for f in (market.list_changes, market.lookup_product, market.search_docs, remember)],
     model=model(),
 )
 
