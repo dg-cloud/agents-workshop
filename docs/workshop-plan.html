@@ -115,6 +115,7 @@
 <h3>Line 1 research: built and running (examples 11-15)</h3>
 <div class="wrap"><table>
 <tr><th>Run</th><th>Diff from previous</th><th>Point at in the trace</th></tr>
+<tr><td><code>10</code> from scratch</td><td>one file, no workshop code: prompt, one tool, the loop, a chat</td><td>Chat with it live. Then: "from here on, this loop lives in <code>loop.py</code> so each version shows only what changes"</td></tr>
 <tr><td><code>11</code> model only</td><td>none: <code>run_agent(QUESTION)</code></td><td>The model says it can't know this week's data. The question is right, but it has nothing to work from.</td></tr>
 <tr><td><code>12</code> tools</td><td><code>TOOLS = [tool(market.list_changes), tool(market.lookup_product)]</code> (live-coded)</td><td><code>step 1 list_changes</code>: the model chose the tool and the date argument</td></tr>
 <tr><td><code>13</code> MCP</td><td>same functions in <code>server.py</code> (3 lines); the agent gets them by <code>discover</code></td><td><code>discover list_changes, lookup_product</code>. Then add the same server in Copilot's MCP settings and ask Copilot the question</td></tr>
