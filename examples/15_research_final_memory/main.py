@@ -37,7 +37,11 @@ def recall() -> str:
 
 agent = Agent(
     name="Researcher",
-    instructions="You research the AI coding assistant market for this user. Recall saved preferences first. Cite sources as [title, date].",
+    instructions=(
+        "You research the AI coding assistant market for this user. "
+        "Your first action in every conversation is to call recall, before any other tool, "
+        "and you shape every answer around what it returns. Cite sources as [title, date]."
+    ),
     tools=[function_tool(f) for f in (market.list_changes, market.lookup_product, market.search_docs, remember, recall)],
     model=model(),
 )
