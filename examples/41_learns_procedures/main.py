@@ -79,7 +79,8 @@ def main() -> None:
     print("\n--- the customer corrects it, in the same conversation ---")
     q2 = (
         "Thanks, but for next time: with a duplicate, dispute only the extra copy, not both. And always "
-        "check the deadline in the current card terms first and tell me the date. Save that as your procedure for disputes."
+        "check the deadline in the current card terms first and tell me the date. Save that as your procedure "
+        "for any card dispute, not only duplicates."
     )
     print_run(q2, Runner.run_sync(agent, first.to_input_list() + [{"role": "user", "content": q2}], max_turns=15))
     for path in SKILLS.glob("*/SKILL.md"):
