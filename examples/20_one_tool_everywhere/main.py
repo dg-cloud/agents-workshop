@@ -1,6 +1,7 @@
 """What if we wrote a tool once and every assistant could use it? Chapter 1's agent, with its tools served over MCP."""
 
 import asyncio
+import os
 import sys
 from pathlib import Path
 
@@ -15,7 +16,10 @@ SERVER = Path(__file__).resolve().parent / "server.py"
 
 
 async def main() -> None:
-    async with MCPServerStdio(params={"command": sys.executable, "args": [str(SERVER)]}) as server:
+    # The MCP client starts the server with a minimal environment unless told otherwise; pass ours so
+    # settings such as WORKSHOP_BANK reach it.
+    params = {"command": sys.executable, "args": [str(SERVER)], "env": dict(os.environ)}
+    async with MCPServerStdio(params=params) as server:
         show("discover", ", ".join(t.name for t in await server.list_tools()))
         # Same agent as example 11. The only change: no tools of its own; it asks the server what exists.
         agent = previous("11").agent.clone(tools=[], mcp_servers=[server])

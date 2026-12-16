@@ -28,18 +28,25 @@ The agent examples (10 onward) use the OpenAI Agents SDK. Set one of:
 
 Azure is used whenever `AZURE_OPENAI_ENDPOINT` is set. The examples have been run on OpenAI only; Azure is untested.
 
-## Research agent line
+`WORKSHOP_BANK` sets the fictional bank's name (default `Harbor Bank`). All customers, accounts and policies in `fixtures/bank/` are made up.
 
-| Run | What it adds |
-|---|---|
-| `uv run workshop run 10` | One file, no framework: prompt, tool, loop, and a chat you can type into |
-| `uv run workshop run 11` | Model only: cannot see private, this-week data |
-| `uv run workshop run 12` | Two Python functions as tools |
-| `uv run workshop run 13` | The same tools served over MCP and discovered |
-| `uv run workshop run 14` | Retrieval over `fixtures/corpus` with citations and a conflict |
-| `uv run workshop run 15` | SQLite memory, loaded into the prompt, that survives a new conversation |
+## The chapters
 
-The plan for the session is `docs/workshop-plan.html`.
+Each chapter asks a "what if" and starts from the previous chapter's agent, adding one thing (`agent_workshop.chapters.previous`).
+
+| Run | What if… | Adds |
+|---|---|---|
+| `uv run workshop run 10` | …a customer could just ask about their money? | One file, no framework: prompt, tool, loop, and a chat you can type into |
+| `uv run workshop run 11` | (same) | The same agent in the Agents SDK |
+| `uv run workshop run 12` | …the agent wrote the document while you watched? | Document tools and a browser page at `localhost:8765` |
+| `uv run workshop run 20` | …we wrote a tool once and every assistant could use it? | The bank's tools served over MCP |
+| `uv run workshop run 30` | …it answered from today's policy, not last year's? | Policy search with citations and a conflict |
+| `uv run workshop run 40` | …it remembered your goals? | SQLite memory loaded into the prompt |
+| `uv run workshop run 41` | …it learned the bank's procedures as it worked? | A customer's correction saved as a skill and followed next time |
+
+Examples 10 and 12 are interactive in a terminal: 10 opens a chat, 12 serves the page. Under `run --all` they answer one fixed question instead. To serve 12 from a remote machine, set `WORKSHOP_SERVE=1`.
+
+The plan for the session is `docs/workshop-plan.html`; its chapter list predates the bank and is being rewritten.
 
 ## Run
 
