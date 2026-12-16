@@ -1,21 +1,30 @@
 """Research v1 over MCP: the agent discovers its tools from a server instead of importing them."""
 
+import asyncio
 import sys
 from pathlib import Path
 
-from agent_workshop.loop import show
-from agent_workshop.loop import run_agent
-from agent_workshop.mcp_tools import McpTools
+from agents import Agent, Runner
+from agents.mcp import MCPServerStdio
+
+from agent_workshop.model import model
+from agent_workshop.trace import print_run, show
 
 QUESTION = "Which AI coding assistants changed pricing or plans since 2026-12-10?"
 SERVER = Path(__file__).resolve().parent / "server.py"
 
 
-def main() -> None:
-    with McpTools(sys.executable, str(SERVER)) as tools:
-        show("discover", ", ".join(t.name for t in tools))
-        run_agent(QUESTION, tools)
+async def main() -> None:
+    async with MCPServerStdio(params={"command": sys.executable, "args": [str(SERVER)]}, name="market-data") as server:
+        show("discover", ", ".join(t.name for t in await server.list_tools()))
+        agent = Agent(
+            name="Researcher",
+            instructions="You research the AI coding assistant market. Use your tools; do not answer from memory.",
+            mcp_servers=[server],  # no tools=[...]: the agent asks the server what it offers
+            model=model(),
+        )
+        print_run(QUESTION, await Runner.run(agent, QUESTION))
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

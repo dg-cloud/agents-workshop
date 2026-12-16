@@ -1,13 +1,22 @@
-"""Research v0: the model alone cannot know our private, this-week data."""
+"""Research v0: the same agent in the Agents SDK, with no tools. It cannot know our private, this-week data."""
 
-from agent_workshop.loop import run_agent
+from agents import Agent, Runner
+
+from agent_workshop.model import model
+from agent_workshop.trace import print_run
 
 QUESTION = "Which AI coding assistants changed pricing or plans since 2026-12-10?"
 
+agent = Agent(
+    name="Researcher",
+    instructions="You research the AI coding assistant market.",
+    model=model(),
+)
+
 
 def main() -> None:
-    # No tools: the loop runs once and stops. Ask the room to predict the answer first.
-    run_agent(QUESTION)
+    # Runner.run_sync is the loop from example 10. With no tools it runs once and stops.
+    print_run(QUESTION, Runner.run_sync(agent, QUESTION))
 
 
 if __name__ == "__main__":

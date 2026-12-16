@@ -3,9 +3,11 @@
 import sqlite3
 from pathlib import Path
 
+from agents import Agent, Runner, function_tool
+
 from agent_workshop import market
-from agent_workshop.loop import run_agent, show
-from agent_workshop.tools import tool
+from agent_workshop.model import model
+from agent_workshop.trace import print_run, show
 
 DB = Path(__file__).resolve().parent / "memory.sqlite"
 
@@ -19,7 +21,11 @@ def _db() -> sqlite3.Connection:
 def remember(key: str, value: str) -> str:
     """Save a lasting preference about the research, e.g. key 'focus'. Replaces any older value for the key."""
     with _db() as con:
-        con.execute("insert into memory (key, value) values (?, ?) on conflict(key) do update set value = excluded.value, updated = current_timestamp", (key, value))
+        con.execute(
+            "insert into memory (key, value) values (?, ?) "
+            "on conflict(key) do update set value = excluded.value, updated = current_timestamp",
+            (key, value),
+        )
     return f"saved {key}"
 
 
@@ -29,20 +35,26 @@ def recall() -> str:
     return "\n".join(f"{k}: {v}" for k, v in rows) or "nothing saved yet"
 
 
-TOOLS = [tool(market.list_changes), tool(market.lookup_product), tool(market.search_docs), tool(remember), tool(recall)]
-SYSTEM = "You research the AI coding assistant market for this user. Recall saved preferences first. Cite sources as [title, date]."
+agent = Agent(
+    name="Researcher",
+    instructions="You research the AI coding assistant market for this user. Recall saved preferences first. Cite sources as [title, date].",
+    tools=[function_tool(f) for f in (market.list_changes, market.lookup_product, market.search_docs, remember, recall)],
+    model=model(),
+)
 
 
 def main() -> None:
     DB.unlink(missing_ok=True)
 
     print("\n--- conversation 1 ---")
-    run_agent("For all research from now on I only care about enterprise readiness: SSO, audit and data residency. Remember that.", TOOLS, SYSTEM)
+    q1 = "For all research from now on I only care about enterprise readiness: SSO, audit and data residency. Remember that."
+    print_run(q1, Runner.run_sync(agent, q1))
 
     show("sqlite", recall())
 
-    print("\n--- conversation 2: new messages list, nothing carried over except the database ---")
-    run_agent("Give me this week's market brief, since 2026-12-10, in five bullets.", TOOLS, SYSTEM)
+    print("\n--- conversation 2: a new run, nothing carried over except the database ---")
+    q2 = "Give me this week's market brief, since 2026-12-10, in five bullets."
+    print_run(q2, Runner.run_sync(agent, q2))
 
 
 if __name__ == "__main__":
