@@ -85,10 +85,14 @@ class Handler(BaseHTTPRequestHandler):
         self._send("{}", "application/json")
 
     def _send(self, body: str, kind: str):
+        data = body.encode()
         self.send_response(200)
         self.send_header("Content-Type", f"{kind}; charset=utf-8")
+        # Without a length, a port-forwarding proxy holds the response open and the page's polling stalls.
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(body.encode())
+        self.wfile.write(data)
 
     def log_message(self, *args):
         pass
