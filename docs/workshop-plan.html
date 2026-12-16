@@ -115,14 +115,14 @@
 <h3>Line 1 research: built and running (examples 11-15)</h3>
 <div class="wrap"><table>
 <tr><th>Run</th><th>Diff from previous</th><th>Point at in the trace</th></tr>
-<tr><td><code>10</code> from scratch</td><td>one file, no workshop code: prompt, one tool, the loop, a chat</td><td>Chat with it live. Then: "from here on, this loop lives in <code>loop.py</code> so each version shows only what changes"</td></tr>
-<tr><td><code>11</code> model only</td><td>none: <code>run_agent(QUESTION)</code></td><td>The model says it can't know this week's data. The question is right, but it has nothing to work from.</td></tr>
-<tr><td><code>12</code> tools</td><td><code>TOOLS = [tool(market.list_changes), tool(market.lookup_product)]</code> (live-coded)</td><td><code>step 1 list_changes</code>: the model chose the tool and the date argument</td></tr>
-<tr><td><code>13</code> MCP</td><td>same functions in <code>server.py</code> (3 lines); the agent gets them by <code>discover</code></td><td><code>discover list_changes, lookup_product</code>. Then add the same server in Copilot's MCP settings and ask Copilot the question</td></tr>
+<tr><td><code>10</code> from scratch</td><td>one file on the plain OpenAI client: prompt, one tool, the loop, a chat</td><td>Chat with it live. Then: "from here on, the OpenAI Agents SDK runs this loop for us"</td></tr>
+<tr><td><code>11</code> model only</td><td><code>Agent(name, instructions, model)</code> + <code>Runner.run_sync</code></td><td>The model says it can't know this week's data. The question is right, but it has nothing to work from.</td></tr>
+<tr><td><code>12</code> tools</td><td><code>tools=[function_tool(market.list_changes), function_tool(market.lookup_product)]</code> (live-coded)</td><td><code>step 1 list_changes</code>: the model chose the tool and the date argument</td></tr>
+<tr><td><code>13</code> MCP</td><td>same functions in <code>server.py</code> (3 lines); <code>mcp_servers=[MCPServerStdio(...)]</code> replaces <code>tools=</code></td><td><code>discover list_changes, lookup_product</code>. Then add the same server in Copilot's MCP settings and ask Copilot the question</td></tr>
 <tr><td><code>14</code> retrieval</td><td>swap in <code>search_docs</code> + a system prompt that asks for citations</td><td>Two searches; the answer cites the Dec 11 changelog over the Sep analyst note and says why</td></tr>
-<tr><td><code>15</code> memory</td><td><code>remember</code> / <code>recall</code> over SQLite</td><td>Conversation 2 starts empty, yet <code>step 1 recall</code> brings back the focus from conversation 1</td></tr>
+<tr><td><code>15</code> memory</td><td><code>remember</code> tool writes SQLite; instructions become a function that reads it at the start of every run</td><td>Conversation 2 starts empty, yet the brief opens with the enterprise focus from conversation 1. Talking point: asking the model to call a recall tool first is unreliable, so memory goes in the prompt</td></tr>
 </table></div>
-<p class="muted">Shared code the room sees once: <code>src/agent_workshop/loop.py</code> (the loop, about 40 lines), <code>tools.py</code> (function to tool), <code>model.py</code> (one model setting for every run).</p>
+<p class="muted">Shared code the room sees once: <code>model.py</code> (Azure OpenAI when its variables are set, else OpenAI) and <code>trace.py</code> (prints the run's items as goal, step, observe, answer). Everything else is the OpenAI Agents SDK.</p>
 
 <h3>Lines 2-4: outline (not built yet)</h3>
 <div class="wrap"><table>
