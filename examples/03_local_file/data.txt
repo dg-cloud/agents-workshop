@@ -1,0 +1,1 @@
+read from examples/03_local_file/data.txt
