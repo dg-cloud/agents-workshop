@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent workshop plan</title>
+<style>
+  :root { --bg:#fbfbf9; --fg:#1d1d1b; --muted:#6b6b66; --line:#d9d8d2; --card:#ffffff; --accent:#2f5fd0; --tag:#eef1f8; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#161615; --fg:#ecebe6; --muted:#9a9993; --line:#33332f; --card:#1e1e1c; --accent:#8aa8ff; --tag:#23283a; } }
+  :root[data-theme="dark"] { --bg:#161615; --fg:#ecebe6; --muted:#9a9993; --line:#33332f; --card:#1e1e1c; --accent:#8aa8ff; --tag:#23283a; }
+  body { background:var(--bg); color:var(--fg); font:15px/1.55 ui-sans-serif, system-ui, sans-serif; margin:0; padding:24px 16px 64px; }
+  main { max-width:920px; margin:0 auto; }
+  h1 { font-size:26px; margin:0 0 4px; } h2 { font-size:19px; margin:36px 0 8px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  h3 { font-size:16px; margin:0 0 6px; }
+  .sub, .muted { color:var(--muted); }
+  table { width:100%; border-collapse:collapse; margin:8px 0; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  .wrap { overflow-x:auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin:12px 0; }
+  .tag { display:inline-block; background:var(--tag); color:var(--accent); border-radius:4px; padding:0 6px; font-size:12px; font-weight:600; margin-right:4px; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:10px 12px; overflow-x:auto; font-size:13px; }
+  code { font:13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  ol, ul { padding-left:20px; }
+  .wow { border-left:3px solid var(--accent); padding-left:10px; margin:8px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Beyond the chat window: agent workshop plan</h1>
+<p class="sub">Low-fi run-of-show, draft 1, 2026-12-16. 90 minutes, in-org developers who have used agents but have not built one. Status: plan only, no labs built yet.</p>
+
+<h2>The idea in one paragraph</h2>
+<p>Everything runs on one agent loop of about 30 lines that everyone sees in minute 5: goal, decide, act, observe, repeat or stop. Then we build four lines of agents on that loop. Each line starts as a naive version, gets one or two upgrades, and ends as a working agent that does something visible. Attendees should leave with this point: the loop barely changes, and what you put around it (tools, knowledge, memory, triggers, guardrails) decides what the agent can do.</p>
+
+<pre><code>goal or event -> context -> decide -> act (tool) -> observe -> repeat | stop
+                   ^ knowledge/memory      ^ tools/MCP/browser     ^ checks, limits, approval</code></pre>
+
+<h2>Run of show</h2>
+<div class="wrap"><table>
+<tr><th>Time</th><th>Block</th><th>What happens</th><th>Audience moment</th></tr>
+<tr><td>0-8</td><td>Open</td><td>Show the finished line 4 agent reacting to an event. Then rewind: "everything you just saw is this 30-line loop."</td><td>Show of hands: who has shipped an agent? Who has debugged one?</td></tr>
+<tr><td>8-15</td><td>The loop</td><td>Bare model call fails on a private question. Add one tool, print every step of the loop.</td><td>Predict: will it call the tool, and how many times?</td></tr>
+<tr><td>15-32</td><td>Line 1: research</td><td>v0 to final (below)</td><td>Attendees pick the market or topic it researches</td></tr>
+<tr><td>32-47</td><td>Line 2: browser</td><td>v0 to final</td><td>Attendees pick the task for the browser</td></tr>
+<tr><td>47-50</td><td>Break</td><td>Stretch; fallback buffer</td><td></td></tr>
+<tr><td>50-65</td><td>Line 3: coding</td><td>v0 to final</td><td>Attendees name a bug to plant</td></tr>
+<tr><td>65-82</td><td>Line 4: event-driven</td><td>v0 to final</td><td>Attendees fire the events from their laptops</td></tr>
+<tr><td>82-90</td><td>Close</td><td>Map all four lines back onto the loop diagram. "Which event, data and tools would make an agent useful in your team?"</td><td>Each table writes one agent idea on a card or in the chat</td></tr>
+</table></div>
+<p class="muted">A fifth line, "agent team" (line 5), is an encore. It runs only if we are ahead of time; otherwise it is a take-home lab.</p>
+
+<h2>The four lines</h2>
+
+<div class="card">
+<h3>Line 1: research agent <span class="tag">tools</span><span class="tag">MCP</span><span class="tag">RAG</span><span class="tag">memory</span></h3>
+<div class="wrap"><table>
+<tr><th>Version</th><th>Adds</th><th>What they see</th></tr>
+<tr><td>v0</td><td>Model only</td><td>Confidently wrong or "I don't know" about our private product data</td></tr>
+<tr><td>v1</td><td>Lookup tool, then the same tool served over MCP</td><td>Correct answer. The trace shows the tool call. The same tool appears in Copilot in VS Code</td></tr>
+<tr><td>v2</td><td>Retrieval over a 40-document synthetic corpus, with citations</td><td>Two sources disagree; the agent cites both and picks the newer one</td></tr>
+<tr><td>final</td><td>SQLite memory of the research brief</td><td>Restart Python and it still remembers what you care about; change the preference and the old one is replaced</td></tr>
+</table></div>
+<p class="wow">Wow: your own function shows up inside Copilot as a tool, live. Then a cold restart still knows the brief.</p>
+</div>
+
+<div class="card">
+<h3>Line 2: browser agent <span class="tag">computer use</span><span class="tag">planning</span></h3>
+<div class="wrap"><table>
+<tr><th>Version</th><th>Adds</th><th>What they see</th></tr>
+<tr><td>v0</td><td>Fixed Playwright script</td><td>Works, until we move one button on the local demo site and it breaks</td></tr>
+<tr><td>v1</td><td>The agent reads the page and chooses each click</td><td>A visible browser drives itself and survives the moved button</td></tr>
+<tr><td>final</td><td>Multi-step goal plus a step limit and a screenshot per step</td><td>"Find the cheapest plan with SSO and request a quote" is completed on the demo site, with a replayable step trail</td></tr>
+</table></div>
+<p class="wow">Wow: the room changes the site, and the agent adapts while the script fails.</p>
+</div>
+
+<div class="card">
+<h3>Line 3: coding agent <span class="tag">code execution</span><span class="tag">self-check</span><span class="tag">artifact</span></h3>
+<div class="wrap"><table>
+<tr><th>Version</th><th>Adds</th><th>What they see</th></tr>
+<tr><td>v0</td><td>The model writes code as text</td><td>Plausible code that nobody has run</td></tr>
+<tr><td>v1</td><td>A sandboxed run tool (no secrets, no network)</td><td>It runs the code, reads the error and fixes it</td></tr>
+<tr><td>final</td><td>A deterministic check: chart values must match the source data</td><td>It builds the line 1 findings into an interactive dashboard, catches its own wrong number and corrects it before showing you</td></tr>
+</table></div>
+<p class="wow">Wow: a planted bug is caught by the agent's own test, not by the presenter.</p>
+</div>
+
+<div class="card">
+<h3>Line 4: event-driven ops agent <span class="tag">triggers</span><span class="tag">orchestration</span><span class="tag">approval</span></h3>
+<div class="wrap"><table>
+<tr><th>Version</th><th>Adds</th><th>What they see</th></tr>
+<tr><td>v0</td><td>A webhook starts the agent; no chat window</td><td>Someone in the room posts "competitor X launched Y"; the agent wakes up on stage</td></tr>
+<tr><td>v1</td><td>Two workers in parallel (research, impact), then a synthesis step</td><td>Side-by-side traces; the dashboard from line 3 refreshes on its own</td></tr>
+<tr><td>final</td><td>A timeout with one retry, and a human approval before any external write</td><td>One worker fails, is retried and surfaces as unresolved. A "post to team channel?" approval appears, and the room votes yes or no</td></tr>
+</table></div>
+<p class="wow">Wow: the audience triggers the agent from their phones, and it asks the room for permission.</p>
+</div>
+
+<div class="card">
+<h3>Line 5 (encore): agent team <span class="tag">multi-agent</span><span class="tag">evals</span></h3>
+<p>A planner splits a goal across the four agents above. A judge scores the result against a short rubric. It shows when several agents help and when one is enough.</p>
+</div>
+
+<h2>Live versus prepared</h2>
+<ul>
+<li>Live-code only three changes: expose a function as a tool, publish it over MCP, and add the output check. Everything else is a prepared checkpoint run with <code>uv run workshop run &lt;n&gt;</code>.</li>
+<li>Every step has a recorded replay, so a slow API or Wi-Fi never stalls the room.</li>
+<li>The same model is used throughout, so every change in behaviour comes from the surrounding system.</li>
+</ul>
+
+<h2>Repo layout (on the existing runner)</h2>
+<pre><code>examples/
+  00_loop/            the 30-line loop, step-by-step trace
+  11_research_v0/  12_research_v1_tools_mcp/  13_research_v2_rag/  14_research_final_memory/
+  21_browser_v0_script/  22_browser_v1_agent/  23_browser_final/
+  31_code_v0/  32_code_v1_sandbox/  33_code_final_checked/
+  41_events_v0_webhook/  42_events_v1_parallel/  43_events_final_approval/
+  51_team_encore/
+src/agent_workshop/   loop.py, model.py (one config), trace.py (pretty step printer), replay.py
+fixtures/             corpus (40 docs), demo site, events, replays</code></pre>
+
+<h2>Open questions</h2>
+<ol>
+<li>Which model provider does the org allow? Attendee keys or a shared proxy?</li>
+<li>Code along on laptops, or watch with take-home labs? This plan assumes watch, with optional code-along.</li>
+<li>Is Copilot available to everyone? It is needed for the MCP moment in line 1.</li>
+<li>Room size and Wi-Fi; this decides whether attendees can fire events from their phones in line 4.</li>
+</ol>
+</main>
+</body>
+</html>
