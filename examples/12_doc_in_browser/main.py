@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -98,7 +99,7 @@ def as_markdown() -> str:
 
 
 if __name__ == "__main__":
-    if sys.stdin.isatty():
+    if sys.stdin.isatty() or os.environ.get("WORKSHOP_SERVE"):  # WORKSHOP_SERVE: run the page on a remote box
         print(f"Open http://localhost:{PORT} and ask: build my November spending report")
         ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
     else:  # `workshop run --all`: build one document and print it
