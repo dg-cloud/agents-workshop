@@ -39,7 +39,10 @@ base = previous("30").agent
 def instructions(context, agent) -> str:
     # Runs at the start of every run, so saved memory is in the prompt before the model decides anything.
     # A "call recall first" tool is unreliable: smaller models skip it.
-    return f"{base.instructions}\n\nWhat you know about this customer from earlier conversations:\n{memories()}"
+    return (
+        f"{base.instructions}\n\nWhat you know about this customer from earlier conversations:\n{memories()}\n"
+        "Relate every answer about money to these goals: say whether they are on track and what would help."
+    )
 
 
 agent = base.clone(instructions=instructions, tools=[*base.tools, function_tool(remember)])

@@ -1,4 +1,4 @@
-"""What if it learned the bank's procedures as it worked? Example 40's agent writes a skill after a task, then uses it next time."""
+"""What if it learned the bank's procedures as it worked? Example 40's agent saves a correction as a skill and follows it next time."""
 
 import json
 import re
@@ -55,8 +55,9 @@ def instructions(context, agent) -> str:
     return (
         f"{base.instructions(context, agent)}\n\n"
         f"Saved skills:\n{skill_index()}\n"
-        "If a saved skill matches the task, call read_skill first and follow it. If none matches and you "
-        "complete a multi-step task, call save_skill with the steps you followed, so next time is faster."
+        "Before any task, check the saved skills above. If one matches, call read_skill and follow its "
+        "steps exactly. When the customer corrects how you did something, save the corrected procedure "
+        "with save_skill."
     )
 
 
@@ -72,13 +73,21 @@ def main() -> None:
 
     print("\n--- task 1: no skill yet ---")
     q1 = "Please dispute the duplicate Lisbon hotel charge from November."
-    print_run(q1, Runner.run_sync(agent, q1, max_turns=15))
+    first = Runner.run_sync(agent, q1, max_turns=15)
+    print_run(q1, first)
+
+    print("\n--- the customer corrects it, in the same conversation ---")
+    q2 = (
+        "Thanks, but for next time: with a duplicate, dispute only the extra copy, not both. And always "
+        "check the deadline in the current card terms first and tell me the date. Save that as your procedure for disputes."
+    )
+    print_run(q2, Runner.run_sync(agent, first.to_input_list() + [{"role": "user", "content": q2}], max_turns=15))
     for path in SKILLS.glob("*/SKILL.md"):
         show("skill", path.read_text(), limit=None)
 
-    print("\n--- task 2: a different dispute, new run ---")
-    q2 = "Streamly charged me on December 9 but I cancelled on November 20. Sort it out."
-    print_run(q2, Runner.run_sync(agent, q2, max_turns=15))
+    print("\n--- task 2: a different dispute, a brand-new conversation ---")
+    q3 = "Streamly charged me on December 9 but I cancelled on November 20. Sort it out."
+    print_run(q3, Runner.run_sync(agent, q3, max_turns=15))
 
 
 if __name__ == "__main__":
