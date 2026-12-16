@@ -1,0 +1,41 @@
+[
+  {
+    "name": "Forge",
+    "vendor": "Anvil Labs",
+    "plans": {"Free": "$0", "Pro": "$29/user/month", "Enterprise": "custom"},
+    "features": ["repo-wide refactors", "SSO on Enterprise", "self-hosted runner"],
+    "changes": [
+      {"date": "2026-03-02", "change": "Launched Pro at $19/user/month"},
+      {"date": "2026-12-11", "change": "Raised Pro from $19 to $29/user/month; added background agents to Pro"}
+    ]
+  },
+  {
+    "name": "Quill",
+    "vendor": "Inkwell",
+    "plans": {"Free": "$0", "Team": "$25/user/month"},
+    "features": ["inline completions", "chat in editor", "audit log"],
+    "changes": [
+      {"date": "2026-12-14", "change": "Added SSO and SCIM to the Team plan"},
+      {"date": "2026-10-20", "change": "Dropped the free plan's monthly limit"}
+    ]
+  },
+  {
+    "name": "Relay",
+    "vendor": "Northbeam",
+    "plans": {"Starter": "$10/user/month", "Business": "$39/user/month"},
+    "features": ["PR review agent", "ticket-to-PR", "SOC 2 Type II"],
+    "changes": [
+      {"date": "2026-12-09", "change": "Ticket-to-PR agent left beta"},
+      {"date": "2026-12-15", "change": "Business plan now includes data residency in the EU"}
+    ]
+  },
+  {
+    "name": "Tessel",
+    "vendor": "Mosaic AI",
+    "plans": {"Open source": "$0", "Cloud": "$15/user/month"},
+    "features": ["local models", "plugin API"],
+    "changes": [
+      {"date": "2026-11-28", "change": "Cloud plan launched"}
+    ]
+  }
+]

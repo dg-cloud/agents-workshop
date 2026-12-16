@@ -102,6 +102,35 @@
 <p>A planner splits a goal across the four agents above. A judge scores the result against a short rubric. It shows when several agents help and when one is enough.</p>
 </div>
 
+<h2>How we demo</h2>
+<p><b>Screen:</b> VS Code on the left with the example's <code>main.py</code>; terminal on the right; the finished output (browser, dashboard) on a second tab. Font size 18+. Each step is one command:</p>
+<pre><code>uv run workshop run 12      # runs examples/12_*/main.py and prints the loop trace</code></pre>
+<p>The trace is the star of the show. Every run prints the same four labels, so the room learns to read the loop:</p>
+<pre><code>     goal  Which AI coding assistants changed pricing or plans since 2026-12-10?
+   step 1  list_changes({"since": "2026-12-10"})
+  observe  2026-12-11  Forge (Anvil Labs): Raised Pro from $19 to $29/user/month ...
+   answer  Three products changed their plans since 2026-12-10, and only one changed price ...</code></pre>
+<p><b>Rhythm for every version (about 3 minutes each):</b> show the diff from the previous version (usually 2-5 lines), ask the room to predict, run it, point at one line of the trace, name the concept.</p>
+
+<h3>Line 1 research: built and running (examples 11-15)</h3>
+<div class="wrap"><table>
+<tr><th>Run</th><th>Diff from previous</th><th>Point at in the trace</th></tr>
+<tr><td><code>11</code> model only</td><td>none: <code>run_agent(QUESTION)</code></td><td>The model says it can't know this week's data. The question is right, but it has nothing to work from.</td></tr>
+<tr><td><code>12</code> tools</td><td><code>TOOLS = [tool(market.list_changes), tool(market.lookup_product)]</code> (live-coded)</td><td><code>step 1 list_changes</code>: the model chose the tool and the date argument</td></tr>
+<tr><td><code>13</code> MCP</td><td>same functions in <code>server.py</code> (3 lines); the agent gets them by <code>discover</code></td><td><code>discover list_changes, lookup_product</code>. Then add the same server in Copilot's MCP settings and ask Copilot the question</td></tr>
+<tr><td><code>14</code> retrieval</td><td>swap in <code>search_docs</code> + a system prompt that asks for citations</td><td>Two searches; the answer cites the Dec 11 changelog over the Sep analyst note and says why</td></tr>
+<tr><td><code>15</code> memory</td><td><code>remember</code> / <code>recall</code> over SQLite</td><td>Conversation 2 starts empty, yet <code>step 1 recall</code> brings back the focus from conversation 1</td></tr>
+</table></div>
+<p class="muted">Shared code the room sees once: <code>src/agent_workshop/loop.py</code> (the loop, about 40 lines), <code>tools.py</code> (function to tool), <code>model.py</code> (one model setting for every run).</p>
+
+<h3>Lines 2-4: outline (not built yet)</h3>
+<div class="wrap"><table>
+<tr><th>Line</th><th>Runs</th><th>Demo beat</th></tr>
+<tr><td>2 browser</td><td><code>21</code> Playwright script · <code>22</code> agent with <code>open_page</code>, <code>click</code>, <code>type</code>, <code>read_page</code> tools · <code>23</code> goal + step limit + screenshot per step</td><td>Headed Chromium on screen. Toggle <code>?layout=b</code> on the local demo site: 21 fails on the moved button, 22 finds it</td></tr>
+<tr><td>3 coding</td><td><code>31</code> code as text · <code>32</code> <code>run_python</code> tool in a subprocess with no network and no env · <code>33</code> <code>check_chart</code> compares chart values to <code>products.json</code></td><td>33 writes a dashboard HTML from line 1's findings. A planted wrong price makes the check fail; the trace shows it fix and re-run before the page opens</td></tr>
+<tr><td>4 events</td><td><code>41</code> webhook on <code>localhost:8765/events</code> starts the agent · <code>42</code> two workers in threads, then synthesis · <code>43</code> timeout, one retry, approval prompt before <code>post_to_channel</code></td><td>QR code on the slide opens a form that posts an event. The terminal wakes up; the dashboard from 33 refreshes; the approval appears and the room votes</td></tr>
+</table></div>
+
 <h2>Live versus prepared</h2>
 <ul>
 <li>Live-code only three changes: expose a function as a tool, publish it over MCP, and add the output check. Everything else is a prepared checkpoint run with <code>uv run workshop run &lt;n&gt;</code>.</li>

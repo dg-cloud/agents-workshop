@@ -17,7 +17,22 @@ Folders under `examples/` that contain `main.py` are examples. Names starting wi
 
 ```bash
 uv sync
+export ANTHROPIC_API_KEY=...   # the agent examples (11 onward) call Claude
 ```
+
+`WORKSHOP_MODEL` (default `claude-opus-5-5`) and `WORKSHOP_EFFORT` (default `low`) change the model for every example.
+
+## Research agent line
+
+| Run | What it adds |
+|---|---|
+| `uv run workshop run 11` | Model only: cannot see private, this-week data |
+| `uv run workshop run 12` | Two Python functions as tools |
+| `uv run workshop run 13` | The same tools served over MCP and discovered |
+| `uv run workshop run 14` | Retrieval over `fixtures/corpus` with citations and a conflict |
+| `uv run workshop run 15` | SQLite memory that survives a new conversation |
+
+The plan for the session is `docs/workshop-plan.html`.
 
 ## Run
 

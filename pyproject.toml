@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "Python workshop: run example folders one by one"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "anthropic>=2.22.0",
+    "mcp>=2.3.0",
+]
 
 [project.scripts]
 workshop = "agent_workshop.cli:main"
