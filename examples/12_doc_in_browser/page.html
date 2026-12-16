@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<style>
+  :root { --bg:#f7f7f5; --panel:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e4e4e0; --accent:#1f5eff; --code:#f1f1ee; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141416; --panel:#1c1c1f; --ink:#ececee; --muted:#9a9aa2; --line:#2c2c31; --accent:#6f95ff; --code:#232327; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); height:100vh; display:flex; flex-direction:column; }
+  header { padding:12px 20px; border-bottom:1px solid var(--line); font-weight:600; }
+  main { flex:1; display:grid; grid-template-columns:minmax(300px, 2fr) 3fr; min-height:0; }
+  @media (max-width: 800px) { main { grid-template-columns:1fr; } }
+  #left { display:flex; flex-direction:column; border-right:1px solid var(--line); min-height:0; }
+  #log { flex:1; overflow:auto; padding:16px 20px; font:13px/1.5 ui-monospace, monospace; white-space:pre-wrap; }
+  #log .goal { color:var(--accent); font-weight:600; margin-top:10px; }
+  #log .step { color:var(--accent); }
+  #log .out { color:var(--muted); }
+  #log .answer { color:var(--ink); margin-top:6px; }
+  form { display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--line); }
+  input { flex:1; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); font:inherit; }
+  button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  #doc { overflow:auto; padding:28px 40px; background:var(--panel); }
+  #doc h1 { margin-top:0; }
+  #doc table { border-collapse:collapse; width:100%; }
+  #doc th, #doc td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; }
+  #doc .empty { color:var(--muted); }
+  #doc section { animation: in .4s ease; }
+  @keyframes in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+<header id="bank">Assistant</header>
+<main>
+  <div id="left">
+    <div id="log"></div>
+    <form id="ask"><input id="text" placeholder="Build my November spending report" autocomplete="off"><button id="go">Ask</button></form>
+  </div>
+  <div id="doc"><p class="empty">The document appears here as the agent writes it.</p></div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  let shown = "";
+  $("ask").onsubmit = async e => {
+    e.preventDefault();
+    const text = $("text").value.trim() || $("text").placeholder;
+    $("text").value = "";
+    await fetch("/chat", { method: "POST", body: JSON.stringify({ text }) });
+  };
+  function line(text) {
+    const kind = text.startsWith("goal") ? "goal" : text.startsWith("step") ? "step" : text.startsWith("answer") ? "answer" : "out";
+    const div = document.createElement("div");
+    div.className = kind;
+    div.textContent = text;
+    return div;
+  }
+  async function poll() {
+    try {
+      const s = await (await fetch("/state")).json();
+      $("bank").textContent = s.bank + " assistant";
+      document.title = s.bank + " assistant";
+      $("go").disabled = s.busy;
+      const log = $("log");
+      if (log.children.length !== s.log.length) {
+        log.replaceChildren(...s.log.map(line));
+        log.scrollTop = log.scrollHeight;
+      }
+      const key = JSON.stringify(s.doc);
+      if (key !== shown && (s.doc.title || s.doc.sections.length)) {
+        shown = key;
+        $("doc").innerHTML = (s.doc.title ? `<h1>${s.doc.title}</h1>` : "") +
+          s.doc.sections.map(x => `<section><h2>${x.heading}</h2>${marked.parse(x.markdown)}</section>`).join("");
+      }
+    } catch (_) {}
+    setTimeout(poll, 400);
+  }
+  poll();
+</script>
+</body>
+</html>

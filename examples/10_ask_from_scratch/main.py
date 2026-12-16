@@ -1,38 +1,37 @@
-"""An agent from scratch in one file: a prompt, a tool, and a loop. No agent framework, nothing hidden."""
+"""What if a customer could just ask about their money? An agent from scratch: a prompt, a tool, a loop. No framework."""
 
 import json
 import sys
 
+from agent_workshop import bank  # the fictional bank's data; get_transactions reads a JSON file
 from agent_workshop.model import MODEL, client  # an OpenAI or Azure OpenAI client, nothing more
 
 llm = client()
 
 
 # 1. THE PROMPT: who the agent is and what it should do.
-SYSTEM = "You are a research assistant. Use your tools to answer from real data, not memory."
+SYSTEM = (
+    f"You are the {bank.BANK} assistant, talking to a signed-in customer. Today is {bank.TODAY}. "
+    "Answer from their real transactions using your tool, never from memory. Show totals in USD."
+)
 
 
-# 2. A TOOL: an ordinary Python function...
-def list_changes(since: str) -> str:
-    changes = [
-        ("2026-12-15", "Relay: Business plan now includes EU data residency"),
-        ("2026-12-14", "Quill: added SSO and SCIM to the Team plan"),
-        ("2026-12-11", "Forge: Pro price raised from $19 to $29/user/month"),
-        ("2026-11-28", "Tessel: Cloud plan launched at $15/user/month"),
-    ]
-    return "\n".join(f"{date}  {text}" for date, text in changes if date >= since)
-
-
-# ...plus a description the model reads to decide when to call it.
+# 2. A TOOL: an ordinary Python function (bank.get_transactions)...
+# ...plus a description the model reads to decide when, and how, to call it.
 TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "list_changes",
-            "description": "List product changes in the AI coding assistant market on or after a date.",
+            "name": "get_transactions",
+            "description": "List the customer's transactions between two dates, optionally for one category "
+            "(groceries, dining, travel, transport, shopping, subscriptions, bills, fees, income, transfer).",
             "parameters": {
                 "type": "object",
-                "properties": {"since": {"type": "string", "description": "Date as YYYY-MM-DD"}},
+                "properties": {
+                    "since": {"type": "string", "description": "Start date, YYYY-MM-DD"},
+                    "until": {"type": "string", "description": "End date, YYYY-MM-DD"},
+                    "category": {"type": "string"},
+                },
                 "required": ["since"],
             },
         },
@@ -54,7 +53,7 @@ def agent_turn(messages: list, max_steps: int = 5) -> None:
         for call in message.tool_calls:
             args = json.loads(call.function.arguments)
             print(f"STEP {step}: model calls {call.function.name}({args})")
-            output = list_changes(**args)
+            output = bank.get_transactions(**args)
             print(f"        tool returns:\n{output}\n")
             messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
 
@@ -64,7 +63,7 @@ def agent_turn(messages: list, max_steps: int = 5) -> None:
 # 4. THE CHAT: keep one conversation, add each thing you type, let the agent take its turn.
 def chat() -> None:
     messages = [{"role": "system", "content": SYSTEM}]
-    print("Chat with the agent (empty line to quit). Try: what changed since 2026-12-10?\n")
+    print(f"Chat with the {bank.BANK} assistant (empty line to quit). Try: what did I spend on travel last month?\n")
     while question := input("YOU: ").strip():
         messages.append({"role": "user", "content": question})
         agent_turn(messages)
@@ -77,5 +76,5 @@ if __name__ == "__main__":
     else:  # `workshop run --all` or piped input: answer one question and exit
         agent_turn([
             {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": "What changed in AI coding assistant pricing or plans since 2026-12-10?"},
+            {"role": "user", "content": "What did I spend on travel last month?"},
         ])

@@ -1,0 +1,7 @@
+[
+  {"customer": "C-1001", "id": "ACC-1001-CHK", "type": "Everyday Checking", "balance": 3842.17, "currency": "USD"},
+  {"customer": "C-1001", "id": "ACC-1001-SAV", "type": "Goal Saver", "balance": 18650.00, "currency": "USD"},
+  {"customer": "C-1001", "id": "CARD-1001-PRM", "type": "Premier Credit Card", "balance": -2214.63, "limit": 12000, "currency": "USD"},
+  {"customer": "C-1002", "id": "ACC-1002-CHK", "type": "Everyday Checking", "balance": 912.40, "currency": "USD"},
+  {"customer": "C-1002", "id": "CARD-1002-EVD", "type": "Everyday Credit Card", "balance": -640.10, "limit": 3000, "currency": "USD"}
+]
