@@ -9,8 +9,8 @@ from agents import ItemHelpers, RunResult
 GREY, BLUE, GREEN, RESET = "\033[90m", "\033[94m", "\033[92m", "\033[0m"
 
 
-def show(label: str, text: str, colour: str = GREY) -> None:
-    text = text if len(text) < 400 else text[:400] + " ..."
+def show(label: str, text: str, colour: str = GREY, limit: int | None = 400) -> None:
+    text = text if limit is None or len(text) < limit else text[:limit] + " ..."
     print(f"{colour}{label:>9}{RESET}  {text}", flush=True)
 
 
@@ -34,4 +34,4 @@ def print_run(question: str, result: RunResult) -> None:
             show(f"step {step}", f"{item.raw_item.name}({item.raw_item.arguments})", BLUE)
         elif item.type == "tool_call_output_item":
             show("observe", _text(item.output))
-    show("answer", str(result.final_output), GREEN)
+    show("answer", str(result.final_output), GREEN, limit=None)
