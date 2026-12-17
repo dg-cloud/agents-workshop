@@ -24,6 +24,8 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
+from agent_workshop import bank
+
 HERE = Path(__file__).resolve().parent
 MCP_SERVER = HERE.parent / "server.py"
 PORT = 8767
@@ -43,8 +45,11 @@ async def lifespan(app: Starlette):
     # `advertise` puts the Apps extension in the client's capabilities, telling the server this client
     # can render text/html;profile=mcp-app. A server may check it with mcp.server.apps.client_supports_apps
     # to shape its answer; server.py returns the same data either way, so a chat-only client loses nothing.
-    # The child gets a minimal environment unless told otherwise; passing ours lets WORKSHOP_BANK through.
+    # The child gets a minimal environment unless told otherwise; passing this process's environment lets
+    # WORKSHOP_BANK through.
     params = StdioServerParameters(command=sys.executable, args=[str(MCP_SERVER)], env=dict(os.environ))
+    # Disputes opened from an earlier run would show as "already disputed" on the card's buttons.
+    bank.reset_state()
     apps = advertise(EXTENSION_ID, {"mimeTypes": [APP_MIME_TYPE]})
     async with Client(params, extensions=[apps]) as client:
         app.state.mcp = client

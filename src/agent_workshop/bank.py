@@ -94,8 +94,11 @@ def list_disputes() -> str:
 
 
 def freeze_card(card_id: str, reason: str) -> str:
-    """Freeze one of the customer's cards so no new payments go through. Returns a confirmation."""
-    cards = {a["id"] for a in _load("accounts.json") if a["customer"] == CURRENT_CUSTOMER}
+    """Freeze one of the customer's cards (an id starting CARD-) so no new payments go through. Returns
+    a confirmation."""
+    # Accounts share the id list with cards; only a card can be frozen.
+    cards = {a["id"] for a in _load("accounts.json")
+             if a["customer"] == CURRENT_CUSTOMER and a["id"].startswith("CARD-")}
     if card_id not in cards:
         return f"no card {card_id} on this customer's account"
     state = _state()

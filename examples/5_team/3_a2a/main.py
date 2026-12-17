@@ -1,8 +1,8 @@
-"""What if our agent could ask another bank's agent? 5.1's team, with a Disputes agent that talks A2A.
+"""What if the bank's agent could ask another bank's agent? 5.1's team, with a Disputes agent that talks A2A.
 
 Some answers live at another company. Before opening a dispute, a bank wants to know whether the
 merchant has already refunded the charge, and only the merchant's bank knows that. A2A (Agent2Agent) is
-an open protocol for exactly this: the other side publishes an agent card at a well-known URL, and any
+an open protocol for this case: the other side publishes an agent card at a well-known URL, and any
 agent can send it a message and read the reply, without either side seeing the other's tools, prompts
 or data.
 
@@ -38,10 +38,14 @@ SERVER = Path(__file__).resolve().parent / "merchant_bank.py"
 async def ask_merchant_bank(question: str) -> str:
     """Ask the merchant's bank (Meridian Merchant Services) a question in plain language, e.g. whether a
     merchant has already refunded a charge. Name the merchant, amount and charge date."""
-    # create_client reads the agent card first, then talks to whatever endpoint and protocol it names.
-    async with await create_client(MERCHANT_BANK, ClientConfig(streaming=False)) as client:
-        message = new_text_message(question, role=Role.ROLE_USER)
-        replies = [get_stream_response_text(r) async for r in client.send_message(SendMessageRequest(message=message))]
+    # The reply waits on the other bank's model call, which can take longer than httpx's 5s default.
+    async with httpx.AsyncClient(timeout=60) as http:
+        # create_client reads the agent card first, then talks to whatever endpoint and protocol it names.
+        config = ClientConfig(streaming=False, httpx_client=http)
+        async with await create_client(MERCHANT_BANK, config) as client:
+            message = new_text_message(question, role=Role.ROLE_USER)
+            request = SendMessageRequest(message=message)
+            replies = [get_stream_response_text(r) async for r in client.send_message(request)]
     return "\n".join(replies)
 
 
@@ -55,12 +59,17 @@ disputes = team.disputes.clone(
 )
 # The front desk is unchanged except that its Disputes handoff now points at the agent with the A2A tool.
 agent = team.agent.clone(handoffs=[disputes, team.fraud])
+# What `workshop explain 5.3` compares against; it matches each handoff to 5.1's by name, so it shows
+# the Disputes agent's new tool and rule.
+BASE = team.agent
 
 
-def wait_for_card(timeout: float = 20.0) -> dict:
+def wait_for_card(server: subprocess.Popen, timeout: float = 20.0) -> dict:
     """Poll the agent card until the server answers; a process takes a moment to start listening."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
+        if server.poll() is not None:  # it exited (a port in use, an import error): its output says why
+            raise SystemExit(f"merchant bank exited with code {server.returncode} before it started listening")
         try:
             return httpx.get(f"{MERCHANT_BANK}/.well-known/agent-card.json", timeout=1).json()
         except httpx.HTTPError:
@@ -70,10 +79,10 @@ def wait_for_card(timeout: float = 20.0) -> dict:
 
 def main() -> None:
     bank.reset_state()
-    # A separate process, as it would be in real life: another company, another server, its own model calls.
+    # A separate process, standing in for another company's server with its own model calls.
     server = subprocess.Popen([sys.executable, str(SERVER)])
     try:
-        card = wait_for_card()
+        card = wait_for_card(server)
         show("card", json.dumps(
             {k: card[k] for k in ("name", "description", "supportedInterfaces", "skills") if k in card}, indent=2
         ), limit=None)

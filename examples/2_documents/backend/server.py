@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import threading
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -23,8 +25,14 @@ from agents import Agent, RunConfig, RunHooks, Runner, ToolExecutionConfig
 import document
 from agent_workshop import bank
 
-PAGE = Path(__file__).resolve().parents[1] / "web" / "index.html"
+WEB = Path(__file__).resolve().parents[1] / "web"
+PAGE = WEB / "index.html"
+# The Markdown renderer, served from this folder so the page works with no internet connection.
+SCRIPTS = {"/marked.min.js": WEB / "marked.min.js"}
 PORT = 8765
+# Changes every time the server starts. 2 and 5.2 share the port, so a page left open from one run
+# sees a new id after a restart and reloads, instead of drawing the old events over the new ones.
+SERVER_ID = uuid.uuid4().hex
 MAX_TURNS = 30  # a title, one call per section and a few edits can pass the SDK's default of 10
 
 # The model often asks for several tool calls in one reply ("write Summary after the title, Travel after
@@ -39,6 +47,8 @@ IN_ORDER = RunConfig(tool_execution=ToolExecutionConfig(max_function_tool_concur
 events: list[dict] = []
 history: list = []
 busy = threading.Event()
+# Held while checking and setting `busy`, so two messages posted at once cannot both start a run.
+_starting = threading.Lock()
 
 
 def record(kind: str, agent: str, text: str, **extra) -> None:
@@ -151,8 +161,11 @@ _agent: Agent | None = None
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/state"):
-            state = {"bank": bank.BANK, "doc": document.snapshot(), "events": events, "busy": busy.is_set()}
+            state = {"server": SERVER_ID, "bank": bank.BANK, "doc": document.snapshot(), "events": events,
+                     "busy": busy.is_set()}
             self._send(json.dumps(state), "application/json")
+        elif self.path in SCRIPTS:
+            self._send(SCRIPTS[self.path].read_text(encoding="utf-8"), "text/javascript")
         else:
             self._send(PAGE.read_text(encoding="utf-8"), "text/html")
 
@@ -161,9 +174,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send('{"error": "not found"}', "application/json", 404)
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         text = str(body.get("text", "")).strip()
-        if not text or busy.is_set():
-            return self._send('{"error": "busy or empty"}', "application/json", 409)
-        busy.set()  # set before the thread starts, so the next poll already shows the agent as busy
+        with _starting:
+            if not text or busy.is_set():
+                return self._send('{"error": "busy or empty"}', "application/json", 409)
+            busy.set()  # set before the thread starts, so the next poll already shows the agent as busy
         threading.Thread(target=ask, args=(_agent, text, body.get("selection")), daemon=True).start()
         self._send('{"ok": true}', "application/json")
 
@@ -185,8 +199,16 @@ def serve(agent: Agent, port: int = PORT) -> None:
     """Serve the page for this agent until Ctrl+C."""
     global _agent
     _agent = agent
+    # This machine only, unless WORKSHOP_SERVE asks for the page to be reachable from elsewhere (a remote
+    # box behind a port forward). The page has no sign-in, and anyone who reaches it can run the agent.
+    host = "0.0.0.0" if os.environ.get("WORKSHOP_SERVE") else "127.0.0.1"
+    try:
+        httpd = ThreadingHTTPServer((host, port), Handler)
+    except OSError as error:
+        raise SystemExit(f"Cannot serve on port {port}: {error.strerror}. Stop the other example using it "
+                         "(2 and 5.2 share this port) and run again.")
     print(f"Open http://localhost:{port} and ask: Build my November spending report", flush=True)
     try:
-        ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
+        httpd.serve_forever()
     except KeyboardInterrupt:
         pass

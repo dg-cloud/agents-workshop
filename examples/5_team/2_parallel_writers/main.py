@@ -75,13 +75,21 @@ async def draft_sections(headings: list[str], brief: str = "") -> str:
     writers = [writer_for(h, headings, brief) for h in headings]
     # gather starts every run before waiting on any of them; the model calls are the slow part, so they
     # overlap. The same hooks object puts each writer's steps on the page under its own name.
-    await asyncio.gather(*(
-        Runner.run(w, f"Write the '{w.name.split(': ', 1)[1]}' section.", hooks=server.hooks,
+    # return_exceptions keeps one writer's failure (a turn limit, a model error) from cancelling the
+    # others; the failure comes back as a value and is reported to the Editor below.
+    results = await asyncio.gather(*(
+        Runner.run(w, f"Write the '{heading}' section.", hooks=server.hooks,
                    max_turns=10, run_config=server.IN_ORDER)
-        for w in writers
-    ))
+        for heading, w in zip(headings, writers)
+    ), return_exceptions=True)
+    failed = [f"{h} ({type(r).__name__}: {r})" for h, r in zip(headings, results) if isinstance(r, BaseException)]
     unwritten = [s.heading for s in document.sections if s.markdown == PLACEHOLDER]
-    return f"wrote {len(headings) - len(unwritten)} sections" + (f"; still empty: {', '.join(unwritten)}" if unwritten else "")
+    report = f"wrote {len(headings) - len(unwritten)} sections"
+    if failed:
+        report += f"; these writers failed: {'; '.join(failed)}"
+    if unwritten:
+        report += f"; still empty: {', '.join(unwritten)}"
+    return report
 
 
 # ---- the checker -----------------------------------------------------------------------------------
@@ -132,7 +140,7 @@ def check_numbers() -> str:
     # Foreign amounts from the notes ("EUR 412.80") are what the receipt said, so they are fine too.
     allowed |= {Decimal(n) for t in rows for n in re.findall(r"\d+\.\d{2}", t.get("note", ""))}
 
-    found, mismatches = 0, []
+    found, mismatches, unverified = 0, [], []
     for section in document.sections:
         for line in section.markdown.splitlines():
             amounts = [Decimal((a or b).replace(",", "")) for a, b in AMOUNT.findall(line)]
@@ -141,9 +149,15 @@ def check_numbers() -> str:
             # it says "total" or "spent". A line that names none (a date and a merchant) is not checked.
             lowered = line.lower()
             expected = {c: totals.get(c, Decimal(0)) for c, words in CATEGORY_WORDS.items() if re.search(words, lowered)}
+            if len(expected) > 1:  # "subscriptions and bills: $128.74" states the two combined
+                expected[" and ".join(expected)] = sum(expected.values())
             if TOTAL_WORDS.search(lowered):
                 expected["total spending"] = totals["spending"]
-            for amount in amounts:
+            # A line that already states one of its totals correctly is right; its other numbers are
+            # details such as an average or the sum of two charges.
+            states_a_total = any(a in expected.values() for a in amounts)
+            for amount in dict.fromkeys(amounts):  # once per amount; the message says how many times
+                times = amounts.count(amount)
                 if not expected or amount in expected.values() or amount in allowed:
                     continue
                 what, right = min(expected.items(), key=lambda kv: abs(kv[1] - amount))  # the nearest one
@@ -151,7 +165,13 @@ def check_numbers() -> str:
                 if amount == totals["spending"] + totals.get("transfer", 0):
                     what, right = "total spending", totals["spending"]
                     hint = " (the document counts the transfer to savings as spending)"
-                mismatches.append(f"- {section.heading}: says {_money(amount)} in {line.strip()!r}; "
+                # Only a number near a total is likely to be that total stated wrongly. Anything else
+                # (an average, a sum of two categories) cannot be checked against one figure.
+                elif states_a_total or abs(amount - right) > right * Decimal("0.15"):
+                    unverified.append(f"- {section.heading}: {_money(amount)} in {line.strip()!r}")
+                    continue
+                count = f" ({times} times; fix each)" if times > 1 else ""
+                mismatches.append(f"- {section.heading}: says {_money(amount)}{count} in {line.strip()!r}; "
                                   f"{what} is {_money(right)}{hint}")
 
     lines = [f"Totals computed in code from {len(rows)} November transactions "
@@ -160,6 +180,9 @@ def check_numbers() -> str:
     lines.append(f"  total spending: {_money(totals['spending'])}")
     lines.append(f"Dollar amounts found in the document: {found}.")
     lines += ["Mismatches:", *mismatches] if mismatches else ["No mismatches: every total in the document matches."]
+    if unverified:
+        lines += ["Unverified (not a category or overall total, so not checked; leave these as they are):",
+                  *unverified]
     return "\n".join(lines)
 
 
@@ -174,6 +197,8 @@ agent = studio.agent.clone(
     "Do not do the arithmetic yourself.",
     tools=[*studio.agent.tools, function_tool(draft_sections), function_tool(check_numbers)],
 )
+# What `workshop explain 5.2` compares against: the Studio agent in stop 2's agent.py.
+BASE = studio.agent
 
 
 if __name__ == "__main__":

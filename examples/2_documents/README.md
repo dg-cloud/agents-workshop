@@ -24,10 +24,13 @@ steps and the final Markdown. Set `WORKSHOP_SERVE=1` to serve the page on a remo
 | The document, with a version number per section so the page flashes only what changed | `document.py:19`, `document.py:37` |
 | One tool per editing verb: read, write a section, replace text, rename, remove, move | `document.py:61` to `document.py:137` |
 | 1.5's agent cloned as Studio with those tools and how to edit with a reader | `agent.py:15` |
-| A RunHooks subclass that records every tool call as an event | `backend/server.py:61` |
-| Tool calls run one at a time, so sections land in the order the model asked for | `backend/server.py:33` |
-| The conversation carries over between questions (`to_input_list()`) | `backend/server.py:104`, `backend/server.py:114` |
-| Selected text sent with the message | `backend/server.py:96` |
-| The page: a document that redraws only changed sections, and a chat with one chip per tool call | `web/index.html:202`, `web/index.html:250` |
-| "Ask about this" on selected text | `web/index.html:342` |
-| Polling `/state` every 400ms | `web/index.html:368` |
+| A RunHooks subclass that records every tool call as an event | `backend/server.py:71` |
+| Tool calls run one at a time, so sections land in the order the model asked for | `backend/server.py:41` |
+| The conversation carries over between questions (`to_input_list()`) | `backend/server.py:114`, `backend/server.py:124` |
+| Selected text sent with the message | `backend/server.py:106` |
+| The page: a document that redraws only changed sections, and a chat with one chip per tool call | `web/index.html:213`, `web/index.html:261` |
+| "Ask about this" on selected text | `web/index.html:353` |
+| Polling `/state` every 400ms, reloading when the server restarts | `web/index.html:392` |
+
+The page loads its Markdown renderer (`web/marked.min.js`, marked 12.0.2) from the studio server, so it works
+offline. The server listens on 127.0.0.1 unless `WORKSHOP_SERVE` is set.

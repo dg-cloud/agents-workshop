@@ -4,10 +4,10 @@
     GET  /log                        every question the model answered, with the tool calls it made
     GET  /<route>?<params>           added at runtime once a kind of question has been hardened
 
-Each model answer is logged with its tool calls. Questions whose calls have the same shape (the same tools
-with the same argument names) count as one kind. The fourth time a kind comes up, the Hardener writes code
-for it (hardening.py); code that passes review gets its own route and /ask stops sending that kind to the
-model.
+Each model answer is logged with its tool calls. Questions answered with the same set of tools count as
+one kind; the argument names are left out, because the model fills optional ones (an end date) on some
+calls and not others. The fourth time a kind comes up, the Hardener writes code for it (hardening.py);
+code that passes review gets its own route and /ask stops sending that kind to the model.
 """
 
 from __future__ import annotations
@@ -48,19 +48,23 @@ class Record:
 
 LOG: list[Record] = []
 SKILLS: list[Skill] = []
+# One entry each time the Hardener was asked: the kind of question and whether a route came out of it.
+HARDENING: list[dict] = []
 
 
 def _shape(calls: list[tuple[str, dict]]) -> tuple:
-    # The values change from question to question (dining, groceries); the tools and argument names do not.
-    return tuple(sorted({(name, tuple(sorted(k for k, v in args.items() if v))) for name, args in calls}))
+    # The values change from question to question (dining, groceries), and so do the optional arguments
+    # the model chooses to fill; the set of tools stays the same.
+    return tuple(sorted({name for name, _ in calls}))
 
 
 async def _maybe_harden(shape: tuple) -> None:
     same_kind = [r for r in LOG if _shape(r.calls) == shape]
     if len(same_kind) != REPEATS_BEFORE_HARDENING or not shape:
         return
-    show("service", f"{len(same_kind)} questions with the same tool calls {shape}: asking the Hardener", BLUE)
-    skill = await harden(same_kind)
+    show("service", f"{len(same_kind)} questions answered with the same tools {shape}: asking the Hardener", BLUE)
+    skill = await harden(same_kind, taken={r.path for r in app.routes})
+    HARDENING.append({"tools": shape, "route": skill.route if skill else None})
     if skill:
         SKILLS.append(skill)
         # Routes can be added to a running Starlette app; the next request sees the new route.
@@ -69,8 +73,14 @@ async def _maybe_harden(shape: tuple) -> None:
 
 def _route_for(skill: Skill):
     async def endpoint(request: Request) -> JSONResponse:
-        params = {p: request.query_params.get(p, "") for p in skill.params}
-        return JSONResponse({**skill.answer(**params), "source": f"GET {skill.route}"})
+        missing = [p for p in skill.params if not request.query_params.get(p)]
+        if missing:
+            return JSONResponse({"error": f"missing query parameters: {', '.join(missing)}"}, status_code=400)
+        params = {p: request.query_params[p] for p in skill.params}
+        try:
+            return JSONResponse({**skill.answer(**params), "source": f"GET {skill.route}"})
+        except Exception as error:  # reviewed code can still fail on input the review never tried
+            return JSONResponse({"error": f"{type(error).__name__}: {error}"}, status_code=500)
 
     return endpoint
 
@@ -81,7 +91,10 @@ async def ask(request: Request) -> JSONResponse:
     # A reviewed route answers its kind of question in code: same answer, no model call, no tokens.
     for skill in SKILLS:
         if (params := skill.match(question)) is not None:
-            return JSONResponse({**skill.answer(**params), "source": f"GET {skill.route}", "params": params})
+            try:
+                return JSONResponse({**skill.answer(**params), "source": f"GET {skill.route}", "params": params})
+            except Exception as error:  # the code failed on this question, so the model answers it instead
+                show("service", f"GET {skill.route} raised {error!r}; asking the model", BLUE)
 
     started = time.perf_counter()
     result = await Runner.run(agent, question)

@@ -37,11 +37,15 @@ def _run(example_id: str) -> int:
     example = chapters.find(example_id)
     print(f"=== {example.id}  {example.summary}", flush=True)
     # The example's folder is the working directory, so files it writes (memory, skills) stay beside it.
-    return subprocess.run([sys.executable, str(example.main)], cwd=example.path, check=False).returncode
+    try:
+        return subprocess.run([sys.executable, str(example.main)], cwd=example.path, check=False).returncode
+    except KeyboardInterrupt:
+        # Ctrl+C reaches the example too, which stops on its own; 130 is the shell's code for it.
+        return 130
 
 
 # ---- explain ---------------------------------------------------------------------------------------
-# Reads the real Agent objects, so what it prints is what the code does, not what a slide claims.
+# Reads the real Agent objects, so what it prints is what the code defines.
 
 
 def _sentences(text: str) -> list[str]:
@@ -92,10 +96,13 @@ def _describe_agent(agent, base, indent: str = "") -> list[str]:
         names = [g.get_name() for g in agent.input_guardrails + agent.output_guardrails]
         lines.append("guardrails: " + ", ".join(names))
     out = [indent + l for l in lines]
+    # A specialist is compared with the one of the same name in the base, so a changed Disputes agent
+    # shows only what changed.
+    before = {getattr(h, "agent", h).name: getattr(h, "agent", h) for h in (base.handoffs if base else [])}
     for handoff in agent.handoffs:
         target = getattr(handoff, "agent", handoff)
         if hasattr(target, "instructions"):
-            out += ["", *_describe_agent(target, None, indent + "    ")]
+            out += ["", *_describe_agent(target, before.get(target.name), indent + "    ")]
     return out
 
 
@@ -106,7 +113,9 @@ def _explain(example_id: str) -> None:
     module = chapters.load(example_id)
     agent = getattr(module, "agent", None)
     base_id = next((i for i in chapters.loaded[1:] if i != example_id), None)
-    base = getattr(chapters.load(base_id), "agent", None) if base_id else None
+    # An example whose agent was cloned from something other than the loaded example's `agent` (h1 starts
+    # from 5.1's Fraud specialist) names that agent as BASE.
+    base = getattr(module, "BASE", None) or (getattr(chapters.load(base_id), "agent", None) if base_id else None)
 
     if agent is None:
         # The first examples have no SDK agent; their docstring says what they show.

@@ -27,7 +27,7 @@ def _text(output: object) -> str:
 
 def print_run(question: str, result: RunResult) -> None:
     show("goal", question, BLUE)
-    # With one agent the name is noise; with a team it is the point, so it appears only then.
+    # Each line names its agent only when more than one agent took part, since one agent's name adds nothing.
     team = len({item.agent.name for item in result.new_items}) > 1
     step = 0
     for item in result.new_items:

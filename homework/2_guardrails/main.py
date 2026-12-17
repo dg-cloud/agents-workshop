@@ -6,8 +6,11 @@ run stops with an exception and nothing reaches the customer.
     input guardrail:  refuses requests for someone else's data, before the agent sees them
     output guardrail: recomputes the agent's total in code and stops an answer that is off by over $0.01
 
-Instructions ask the model to behave; guardrails check that it did. The two together are stronger than
-either alone, because a prompt can be argued with and a guardrail cannot.
+Instructions ask the model to behave; guardrails check the request or the answer separately. The two
+checks differ in how firm they are. The output guardrail is arithmetic in code, so no wording changes
+its result. The input guardrail asks a small model for a verdict after a pattern check, so a request
+phrased cleverly enough can still talk that model into letting it through. Combining a model check with
+a check in code covers more than either alone.
 """
 
 import re
@@ -54,7 +57,7 @@ scope_checker = Agent(
 @input_guardrail(run_in_parallel=False)
 async def own_data_only(ctx, agent, user_input) -> GuardrailFunctionOutput:
     text = user_input if isinstance(user_input, str) else str(user_input)
-    # A pattern catches the obvious case for free; the small model catches the ones phrased in words.
+    # A pattern catches a customer id at no cost; the small model catches requests phrased in words.
     others = set(CUSTOMER_ID.findall(text)) - {bank.CURRENT_CUSTOMER}
     if others:
         return GuardrailFunctionOutput(output_info=f"names another customer: {', '.join(sorted(others))}",

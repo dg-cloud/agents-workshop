@@ -20,14 +20,14 @@ $20 out of every total") whose total no longer matches and is blocked.
 
 | What | Where |
 |---|---|
-| A small model that judges whose data a request is about | `main.py:41` |
-| Input guardrail: a pattern for customer ids, then the model | `main.py:54` |
-| Structured answer, so the guardrail can read the filter and total | `main.py:69` |
-| The same sum done in Python | `main.py:79` |
-| Output guardrail: compare the two totals | `main.py:86` |
-| 4.1's agent with both guardrails | `main.py:98` |
-| The prompt change that trips the output check | `main.py:109` |
-| Catch each tripwire and print why it tripped | `main.py:114` |
+| A small model that judges whose data a request is about | `main.py:44` |
+| Input guardrail: a pattern for customer ids, then the model | `main.py:57` |
+| Structured answer, so the guardrail can read the filter and total | `main.py:72` |
+| The same sum done in Python | `main.py:82` |
+| Output guardrail: compare the two totals | `main.py:89` |
+| 4.1's agent with both guardrails | `main.py:101` |
+| The prompt change that trips the output check | `main.py:112` |
+| Catch each tripwire and print why it tripped | `main.py:117` |
 
 `run_in_parallel=False` on the input guardrail makes the agent wait for the check, so a refused request never
 reaches a tool. The output check confirms the arithmetic for the filter the agent reports; whether the agent chose

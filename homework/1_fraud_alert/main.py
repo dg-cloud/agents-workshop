@@ -43,6 +43,8 @@ agent = fraud.clone(
     ),
     tools=[t for t in fraud.tools if t.name != "freeze_card"] + [freeze_with_approval],
 )
+# What `workshop explain h1` compares against: 5.1's Fraud specialist, which this agent is cloned from.
+BASE = fraud
 
 
 def ask_person(item) -> bool:

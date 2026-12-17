@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio</title>
-<!-- marked turns the agent's Markdown into HTML, for the document and for chat answers. -->
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<!-- marked 12.0.2 turns the agent's Markdown into HTML, for the document and for chat answers. The studio
+     server serves a copy from web/, so the page works with no internet connection. -->
+<script src="/marked.min.js"></script>
 <style>
   /* ---- colour tokens: every colour on the page comes from here, once for light and once for dark ---- */
   :root {
@@ -68,7 +69,7 @@
   #page .writing { color: var(--muted); animation: pulse 1.4s ease-in-out infinite; }
   #page ::selection { background: var(--accent-soft); }
 
-  /* A section or the title that just changed glows once, so the eye finds the edit. */
+  /* A section or the title that has changed glows once, so the eye finds the edit. */
   .flash { animation: flash 2.4s ease-out; }
   @keyframes flash { from { background: var(--flash); } to { background: transparent; } }
   @keyframes pulse { 50% { opacity: .45; } }
@@ -175,6 +176,16 @@ const $ = id => document.getElementById(id);
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const PLACEHOLDER = "*Writing…*";  // what 5.2's editor puts in a section before its writer starts
 
+// The model's Markdown becomes HTML on this page. Raw HTML inside it (a <script> tag, an onerror
+// attribute) is shown as text rather than run. marked 12 has no full sanitiser, so a link such as
+// [x](javascript:...) still renders as a link; a page shown to other people would add DOMPurify.
+if (window.marked) marked.use({ renderer: { html: text => escapeHtml(text) } });
+
+function markdown(text) {
+  if (!window.marked) throw new Error("marked.min.js did not load, so Markdown cannot be shown");
+  return marked.parse(text);
+}
+
 // ---- the document ---------------------------------------------------------------------------------
 // The page keeps one element per section, keyed by the section's id, and replaces an element only when
 // the server's version number for it went up. Untouched sections stay as they are, so a text selection
@@ -194,7 +205,7 @@ function sectionNode(s) {
   node.dataset.heading = s.heading;
   const body = s.markdown.trim() === PLACEHOLDER
     ? `<p class="writing">Writing…</p>`
-    : marked.parse(s.markdown);  // the agent's Markdown; the heading is text and is escaped
+    : markdown(s.markdown);  // the agent's Markdown; the heading is text and is escaped
   node.innerHTML = `<h2>${escapeHtml(s.heading)}</h2>${body}`;
   return node;
 }
@@ -271,7 +282,7 @@ function drawEvent(e) {
   } else if (e.kind === "answer") {
     node = document.createElement("div");
     node.className = "answer";
-    node.innerHTML = `<div class="who">${escapeHtml(e.agent)}</div>${marked.parse(e.text)}`;
+    node.innerHTML = `<div class="who">${escapeHtml(e.agent)}</div>${markdown(e.text)}`;
   } else {
     node = document.createElement("div");
     node.className = "error";
@@ -365,14 +376,39 @@ $("ask-about").onclick = () => {
 // ---- polling --------------------------------------------------------------------------------------
 // The server holds the state; the page asks for it every 400ms and draws what changed.
 
+let serverId = null;     // the id of the server process this page has drawn from
+let drawError = null;    // the last drawing error shown, so the same one is not added every 400ms
+
+function showDrawError(error) {
+  const text = `The page could not draw the latest state: ${error.message || error}`;
+  if (text === drawError) return;
+  drawError = text;
+  const node = document.createElement("div");
+  node.className = "error";
+  node.textContent = text;
+  $("messages").insertBefore(node, $("typing"));
+}
+
 async function poll() {
+  let state = null;
   try {
-    const state = await (await fetch("/state", { cache: "no-store" })).json();
-    $("bank").textContent = `${state.bank} studio`;
-    document.title = `${state.doc.title || "Studio"} · ${state.bank}`;
-    drawDocument(state.doc);
-    drawChat(state.events, state.busy);
+    state = await (await fetch("/state", { cache: "no-store" })).json();
   } catch (_) { /* server restarting: try again on the next tick */ }
+  if (state) {
+    // A different id means a new server process (a restart, or 5.2 started on 2's port). Its events
+    // start again from zero, so the page starts again too.
+    if (serverId && state.server !== serverId) { location.reload(); return; }
+    serverId = state.server;
+    try {
+      $("bank").textContent = `${state.bank} studio`;
+      document.title = `${state.doc.title || "Studio"} · ${state.bank}`;
+      drawDocument(state.doc);
+      drawChat(state.events, state.busy);
+    } catch (error) {
+      console.error(error);
+      showDrawError(error);
+    }
+  }
   setTimeout(poll, 400);
 }
 poll();

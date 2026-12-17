@@ -35,8 +35,7 @@ message between the host and the card. Press Dispute on the second Casa Alfama H
 and its result. Add `?month=2026-10` to the URL for another month. The page loads the MCP Apps
 library from cdn.jsdelivr.net, so the browser needs internet access.
 
-Disputes are saved in `.state/bank.json`. Start a demo clean with
-`uv run python -c "from agent_workshop import bank; bank.reset_state()"`.
+Disputes are saved in `.state/bank.json`. The host clears them when it starts, so each demo starts clean.
 
 **VS Code Copilot chat.** Add one of these to `.vscode/mcp.json` in the repo, then start the server
 from the MCP view and ask Copilot (agent mode) "How did my November spending break down?".
@@ -79,12 +78,12 @@ HTTP. Rendering inside VS Code has not been tried; it needs a VS Code build with
 | stdio by default, streamable HTTP with `--http` | `server.py:129` |
 | The card: create the App, set handlers, then connect | `web/spending.html:90`, `:104`, `:122` |
 | The Dispute button calling a server tool through the host | `web/spending.html:135` |
-| Host backend: advertise MCP Apps support to the server | `host/server.py:48` |
-| Host backend: find the tool's `resourceUri`, call it, read the page | `host/server.py:66`, `:77` |
-| Host backend: refuse tools the screen may not call | `host/server.py:101` |
-| Host page: sandboxed frame and the CSP built from the server's list | `host/index.html:76`, `:83` |
-| Host page: the AppBridge, relaying `tools/call` and sending the result | `host/index.html:99`, `:108`, `:123` |
-| The agent: 1.5's agent with its tools swapped for the MCP server | `agent.py:20`, `agent.py:37` |
+| Host backend: advertise MCP Apps support to the server | `host/server.py:53` |
+| Host backend: find the tool's `resourceUri`, call it, read the page | `host/server.py:71`, `:81` |
+| Host backend: refuse tools the screen may not call | `host/server.py:106` |
+| Host page: sandboxed frame and the CSP built from the server's list | `host/index.html:85`, `:93` |
+| Host page: the AppBridge, relaying `tools/call` and sending the result | `host/index.html:109`, `:118`, `:133` |
+| The agent: 1.5's agent with its tools swapped for the MCP server | `agent.py:21`, `agent.py:34` |
 | Discovery printout and the run | `main.py:24` |
 
 The card never talks to the server. It receives the tool result from the host, and every tool call

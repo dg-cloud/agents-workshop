@@ -2,14 +2,15 @@
 
 1.2 made exactly one tool call. Real questions need a varying number ("compare November with October" is
 two lookups), so the tool call goes in a loop: ask the model, run what it asks for, repeat until it
-answers in words. That loop, plus a prompt and tools, is what people mean by an agent. No framework here.
+answers in words. That loop, plus a prompt and tools, is what people mean by an agent. This file uses
+no agent framework.
 """
 
 import json
 import sys
 
 from agent_workshop import bank  # the fictional bank's data; get_transactions reads a JSON file
-from agent_workshop.model import MODEL, client  # an OpenAI or Azure OpenAI client, nothing more
+from agent_workshop.model import MODEL, client  # an OpenAI or Azure OpenAI client with no agent features
 
 llm = client()
 
@@ -78,7 +79,7 @@ def chat() -> None:
 if __name__ == "__main__":
     if sys.stdin.isatty():
         chat()
-    else:  # `workshop run --all` or piped input: answer one question and exit
+    else:  # piped input, no terminal: answer one question and exit
         agent_turn([
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": "What did I spend on travel last month?"},

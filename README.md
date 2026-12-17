@@ -3,7 +3,7 @@
 Runnable examples for a 90-minute workshop for developers who have used AI assistants but have not built an
 agent. Everything runs on one fictional bank and the OpenAI Agents SDK, against Azure OpenAI or OpenAI. Each
 stop asks a "what if" question, shows it working, then opens the folder to name the building blocks. Each
-example starts from the previous example's agent and adds one thing.
+example starts from an earlier example's agent and adds one thing.
 
 ## Run it
 
@@ -46,4 +46,6 @@ one fixed question instead. To serve a page from a remote machine, set `WORKSHOP
 
 Make a numbered folder with a `main.py` whose docstring's first line is the what-if question, and keep the run
 behind `if __name__ == "__main__":`. Start from an earlier agent with
-`agent_workshop.chapters.load("1.5").agent.clone(...)`; `workshop explain` then shows what yours adds.
+`agent_workshop.chapters.load("1.5").agent.clone(...)`; `workshop explain` then shows what yours adds. If
+you clone some other agent from the loaded example (a specialist rather than its `agent`), set
+`BASE = <that agent>` in your `main.py` so `explain` compares against it.

@@ -1,8 +1,8 @@
 """What if a customer asked the model about their money? One call to the model, and it cannot see the account.
 
-This is the whole of "using an LLM": send messages, get text back. The model knows language and the world
-up to its training date. It does not know this customer, this bank, or today's transactions, so the best
-it can do is say so, and the worst is make up a number. Everything after this example closes that gap.
+A plain model call sends messages and gets text back. The model knows language and the world up to its
+training date. It does not know this customer, this bank, or today's transactions, so it either says it
+cannot see them or makes up a number. The examples after this one give it a way to read the data.
 """
 
 from agent_workshop import bank

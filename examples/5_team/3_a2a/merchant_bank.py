@@ -1,7 +1,7 @@
 """Another bank's agent, served over A2A: the bank that processes card payments for merchants.
 
-It runs as its own process with its own model calls and its own data. Our bank never sees that data; it
-can only ask the agent questions in plain language and read the replies. Start it alone with
+It runs as its own process with its own model calls and its own data. The asking bank never sees that
+data; it can only ask the agent questions in plain language and read the replies. Start it alone with
 
     uv run python examples/5_team/3_a2a/merchant_bank.py
 

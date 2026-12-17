@@ -24,6 +24,8 @@ def save_skill(name: str, description: str, steps: str) -> str:
     """Save how you completed a task as a reusable skill. name: short kebab-case; description: one
     line saying when to use it; steps: numbered markdown steps naming the tools to call."""
     slug = re.sub(r"[^a-z0-9-]", "-", name.lower()).strip("-")
+    # One line, because the front matter is read line by line and each line goes into the prompt.
+    description = " ".join(description.split())
     (SKILLS / slug).mkdir(parents=True, exist_ok=True)
     (SKILLS / slug / "SKILL.md").write_text(f"---\nname: {slug}\ndescription: {description}\n---\n\n{steps}\n")
     return f"saved skill {slug}"
@@ -39,12 +41,16 @@ def skill_index() -> str:
     # Only names and descriptions go in the prompt; the steps load on demand through read_skill.
     lines = []
     for path in sorted(SKILLS.glob("*/SKILL.md")):
-        meta = dict(l.split(": ", 1) for l in path.read_text().split("---")[1].strip().splitlines())
-        lines.append(f"- {meta['name']}: {meta['description']}")
+        parts = path.read_text().split("---")
+        front = parts[1] if len(parts) > 2 else ""
+        # Lines without "key: value" (a hand edit, a wrapped description) are skipped and the rest of the file is still read.
+        meta = dict(l.split(": ", 1) for l in front.strip().splitlines() if ": " in l)
+        lines.append(f"- {meta.get('name', path.parent.name)}: {meta.get('description', '(no description)')}")
     return "\n".join(lines) or "- none yet"
 
 
 base = load("4.2")
+MEMORY_DB = base.DB
 
 
 def instructions(context, agent) -> str:
@@ -66,6 +72,9 @@ agent = base.agent.clone(
 
 def main() -> None:
     shutil.rmtree(SKILLS, ignore_errors=True)
+    # 4.2's memory is part of this agent's prompt, so a goal saved by an earlier 4.2 run would change
+    # these answers. Starting without it keeps the demo the same on every run.
+    MEMORY_DB.unlink(missing_ok=True)
     bank.reset_state()
 
     print("\n--- task 1: no skill yet ---")

@@ -1,8 +1,8 @@
 """The document the agent works on, and the tools it uses to read and change it.
 
-A tool is only as useful as what it lets the model see and do. Writing a report needs one tool; working
-on it with someone needs the editing verbs a person would use: read it, change a sentence, cut a
-section, move a section. Each tool below is one of those verbs, and each returns a short receipt so the
+The model can see and change only what the tools let it. Writing a report needs one tool; working on it
+with someone needs the editing verbs a person would use: read it, change a sentence, cut a section, move
+a section. Each tool below is one of those verbs, and each returns a short receipt so the
 model knows what happened and the reader can follow along.
 
 The page (web/index.html) shows this document. Every section carries a version number that goes up

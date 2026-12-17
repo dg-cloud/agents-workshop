@@ -65,9 +65,19 @@ const brief = (value) => JSON.stringify(value).slice(0, 160);
 
 // ---- 1. Ask the backend for the tool result and the screen ------------------------------------------
 const month = new URLSearchParams(location.search).get("month") ?? "2026-11";
-const screen = await fetch(`/api/open?month=${encodeURIComponent(month)}`).then((r) => r.json());
-document.getElementById("call").innerHTML =
-  `Assistant called <code>${screen.tool}(${JSON.stringify(screen.arguments)})</code>, which shows <code>${screen.resourceUri}</code>`;
+const callLine = document.getElementById("call");
+const response = await fetch(`/api/open?month=${encodeURIComponent(month)}`);
+const screen = await response.json().catch(() => ({ error: response.statusText }));
+if (!response.ok || screen.error) {
+  callLine.textContent = `Could not open the screen: ${screen.error ?? response.status}`;
+  throw new Error(callLine.textContent);  // stops this module; nothing below can run without a screen
+}
+// Built from text nodes: the month comes from the address bar and the arguments echo it back.
+const code = (text) => Object.assign(document.createElement("code"), { textContent: text });
+callLine.replaceChildren(
+  "Assistant called ", code(`${screen.tool}(${JSON.stringify(screen.arguments)})`),
+  ", which shows ", code(screen.resourceUri),
+);
 
 // ---- 2. Build the frame -----------------------------------------------------------------------------
 // sandbox="allow-scripts" without allow-same-origin gives the frame an opaque origin: it cannot read

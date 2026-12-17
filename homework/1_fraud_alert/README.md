@@ -22,7 +22,7 @@ alert instead. With no terminal attached (piped output, CI) it approves automati
 | The card event that starts the run | `main.py:21` |
 | `freeze_card` wrapped with `needs_approval=True` | `main.py:33` |
 | 5.1's Fraud agent with new instructions and the guarded tool | `main.py:35` |
-| Ask a person, or auto-approve without a terminal | `main.py:48` |
+| Ask a person, or auto-approve without a terminal | `main.py:50` |
 | Pause, save state, approve or reject, resume | `main.py:67` |
 
 When the model calls a tool marked `needs_approval`, the run returns with `result.interruptions` set and the tool

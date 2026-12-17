@@ -2,7 +2,7 @@
 
 ## What if
 
-Our agent could ask another bank's agent? Before opening a dispute, the Disputes agent asks the merchant's bank,
+The bank's agent could ask another bank's agent? Before opening a dispute, the Disputes agent asks the merchant's bank,
 a separate service with its own agent card, whether a refund is already on its way.
 
 ## Run it
@@ -31,8 +31,8 @@ uv run python examples/5_team/3_a2a/merchant_bank.py
 | Each A2A message becomes one agent run | `merchant_bank.py:55` |
 | The agent card: name, endpoint, protocol version, skills | `merchant_bank.py:68` |
 | `ask_merchant_bank`: one A2A message, reply as text | `main.py:37` |
-| Disputes agent from 5.1 plus the A2A tool and a refund-first rule | `main.py:49` |
-| Start the server, wait for the card, run, stop | `main.py:71` |
+| Disputes agent from 5.1 plus the A2A tool and a refund-first rule | `main.py:53` |
+| Start the server, wait for the card, run, stop | `main.py:80` |
 
 Neither side sees the other's prompt, tools or data. The only contract is the agent card and plain-language
 messages, which is what lets two companies' agents work together.

@@ -125,7 +125,7 @@ applyTheme(app.getHostContext()?.theme);
 // ---- 4. Call a server tool from the screen ---------------------------------------------------------
 // callServerTool sends tools/call to the host, not to the server. The host checks the call, forwards
 // it to the MCP server it already holds a session with, and passes the result back. The model is not
-// involved, so a button press costs no tokens and cannot be talked out of by a prompt.
+// involved, so a button press costs no tokens, and no text in the chat can change what the button does.
 async function dispute(button) {
   const id = button.dataset.id;
   const slot = button.closest(".side");
@@ -155,7 +155,7 @@ async function dispute(button) {
 function render(summary) {
   const top = summary.categories[0]?.total || 1;
   // Two charges with the same merchant, date and amount are worth a second look; the second one is
-  // marked so the Dispute button sits next to an obvious reason to press it.
+  // marked, so the Dispute button sits next to the reason to press it.
   const seen = new Set();
   const repeat = (t) => { const key = `${t.merchant}|${t.date}|${t.amount}`; const hit = seen.has(key); seen.add(key); return hit; };
 

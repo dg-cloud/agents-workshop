@@ -6,8 +6,8 @@ The building blocks, one file each:
     backend/server.py  runs the agent with the conversation so far and records each step as an event
     web/index.html     a word-processor page with the chat on the side; it polls the server for changes
 
-In a terminal this serves the page at http://localhost:8765. Without one (as in `workshop run --all`),
-it builds the report, asks for an edit, and prints the steps and the final Markdown.
+In a terminal this serves the page at http://localhost:8765. Without one (piped input, no terminal), it
+builds the report, asks for an edit, and prints the steps and the final Markdown.
 """
 
 import os

@@ -30,14 +30,22 @@ uv run python examples/6_agent_api/main.py --serve
 | What | Where |
 |---|---|
 | The API agent: 4.1's agent, told to filter by category | `service.py:34` |
-| A kind of question: the same tools with the same argument names | `service.py:53` |
-| Fourth of a kind: ask the Hardener, add the route if it passes | `service.py:58` |
-| `/ask`: reviewed route first, then the model, then log the calls | `service.py:78` |
-| The Hardener agent and what it must return | `hardening.py:46`, `hardening.py:55` |
-| Static review: imports, banned names, dunder access, bank writes | `hardening.py:93` |
-| Full review, ending with reproducing the agent's numbers | `hardening.py:128` |
-| Hold one question back, retry with the reasons, up to three attempts | `hardening.py:187` |
+| A kind of question: the same set of tools | `service.py:55` |
+| Fourth of a kind: ask the Hardener, add the route if it passes | `service.py:61` |
+| A generated route: missing parameters and errors come back as JSON | `service.py:74` |
+| `/ask`: reviewed route first, then the model, then log the calls | `service.py:88` |
+| The Hardener agent and what it must return | `hardening.py:75`, `hardening.py:84` |
+| Static review: top-level code, imports, banned names and attributes, bank writes | `hardening.py:129`, `hardening.py:158` |
+| Running reviewed code with limited builtins and a read-only bank | `hardening.py:223` |
+| Full review, ending with reproducing the agent's numbers | `hardening.py:234` |
+| Hold one question back, retry with the reasons, up to three attempts | `hardening.py:303` |
 
 The held-out question is the current month. Date code written only from past months often picks the wrong year
 for it, and the review catches that before the route goes live. The review compares the code with the agent's
 answers, so if the agent itself was wrong on those questions the review cannot tell.
+
+The static review is a teaching deny-list. It blocks the escapes it names (dunder attributes, `str.format`,
+`match` patterns, modules reached through other modules, attribute assignment, code that runs at load time),
+and the code then runs in this process with a short list of builtins. That can be bypassed by someone who
+works at it. A real deployment runs generated code in an isolated sandbox with no network or credentials, and
+has a person review it before it serves traffic.

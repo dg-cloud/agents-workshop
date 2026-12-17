@@ -9,7 +9,7 @@ right text into those messages:
                 long term:  facts saved to a file by a `remember` tool, and written into the system
                 prompt at the start of every new conversation.
 
-Neither changes the model. Both change what it reads.
+The model's weights stay the same in both cases; only the text it is sent changes.
 """
 
 import json
@@ -51,6 +51,8 @@ FUNCTIONS = {
 
 
 def describe(name: str, description: str, **params: str) -> dict:
+    # Every parameter is a string. The first one is required (since, query, fact) and the rest are
+    # optional, which is why `required` lists only list(params)[:1].
     properties = {p: {"type": "string", "description": d} for p, d in params.items()}
     return {"type": "function", "function": {"name": name, "description": description,
             "parameters": {"type": "object", "properties": properties, "required": list(params)[:1]}}}

@@ -30,7 +30,7 @@
 <p class="sub">Workshop plan, current. 90 minutes for developers inside an organisation who have used agents but have not built one. Every example uses the OpenAI Agents SDK and runs on Azure OpenAI or OpenAI.</p>
 
 <h2>The idea</h2>
-<p>Every stop is a "what if" question about one fictional bank (the name comes from <code>WORKSHOP_BANK</code>, default Harbor Bank). Each stop runs in the same order: show the demo, then open the folder and name the building blocks that made it work. The technology is named after the room has seen it work. Each example starts from the previous example's agent and adds one thing, so by the end the room has watched one agent grow.</p>
+<p>Every stop is a "what if" question about one fictional bank (the name comes from <code>WORKSHOP_BANK</code>, default Harbor Bank). Each stop runs in the same order: show the demo, then open the folder and name the building blocks that made it work. The technology is named after the room has seen it work. Each example starts from an earlier example's agent and adds one thing, so by the end the room has watched one agent grow.</p>
 <pre><code>goal -> model decides -> tool runs -> model reads the result -> repeat or answer
           ^ instructions, memory     ^ functions, MCP, other agents     ^ checks, approval</code></pre>
 
@@ -39,7 +39,7 @@
 <tr><th>Time</th><th>Stop</th><th>What if…</th><th>Demo</th></tr>
 <tr><td>0-15</td><td>1. Ask</td><td>…a customer could ask about their money?</td><td>Terminal: a bare model call cannot see the account; one tool call can; then the loop; then the same agent in the SDK</td></tr>
 <tr><td>15-30</td><td>2. Documents</td><td>…it wrote the document with you?</td><td>Browser studio: the agent writes the November report, then edits it on request</td></tr>
-<tr><td>30-45</td><td>3. MCP Apps</td><td>…the bank's tools appeared in your assistant, with their own screens?</td><td>One MCP server; its spending card renders inside VS Code Copilot chat or our own host page, and its Dispute button calls back into the server</td></tr>
+<tr><td>30-45</td><td>3. MCP Apps</td><td>…the bank's tools appeared in your assistant, with their own screens?</td><td>One MCP server; its spending card renders inside VS Code Copilot chat or the workshop's own host page, and its Dispute button calls back into the server</td></tr>
 <tr><td>45-55</td><td>4. Knows you</td><td>…it knew today's policy and remembered you?</td><td>Cited dispute deadline; a goal carried into a new chat; a correction saved as a skill</td></tr>
 <tr><td>55-75</td><td>5. A team</td><td>…a team of agents handled it?</td><td>Handoff to Disputes; writers in parallel with a checker that adds up in code; a question to another bank's agent over A2A</td></tr>
 <tr><td>75-88</td><td>6. Agent API</td><td>…the agent was the API?</td><td>One <code>/ask</code> endpoint; a question asked often becomes reviewed code with its own route</td></tr>
@@ -65,7 +65,7 @@
 <table>
 <tr><th>Example</th><th>Building block</th></tr>
 <tr><td>1.1 Ask the model</td><td>One chat completion. It cannot see the account, so it guesses or refuses</td></tr>
-<tr><td>1.2 One tool call</td><td>A tool schema; the model asks for the tool, our code runs it, the model answers from the result</td></tr>
+<tr><td>1.2 One tool call</td><td>A tool schema; the model asks for the tool, the program runs it, the model answers from the result</td></tr>
 <tr><td>1.3 Agent loop</td><td>The same in a loop with a chat, about 80 lines, no framework</td></tr>
 <tr><td>1.4 Memory and knowledge</td><td>From scratch on the same loop: a policy search tool (retrieval), the messages list (short-term memory), and a file read into the system prompt (long-term memory)</td></tr>
 <tr><td>1.5 Agent SDK</td><td><code>Agent</code>, <code>function_tool</code>, <code>Runner</code>: the same agent with the loop handled by the SDK</td></tr>
@@ -74,12 +74,12 @@
 
 <div class="card">
 <h3>2. Documents <span class="tag">state</span><span class="tag">editing tools</span><span class="tag">web UI</span></h3>
-<p><code>document.py</code> holds the document and the tools that change it (read, write a section, replace text, remove, move). <code>agent.py</code> clones 1.4's agent with those tools. <code>backend/server.py</code> runs the agent and records each step. <code>web/index.html</code> shows a page styled like a word processor, with the chat on the side.</p>
+<p><code>document.py</code> holds the document and the tools that change it (read, write a section, replace text, remove, move). <code>agent.py</code> clones 1.5's agent with those tools. <code>backend/server.py</code> runs the agent and records each step. <code>web/index.html</code> shows a page styled like a word processor, with the chat on the side.</p>
 </div>
 
 <div class="card">
 <h3>3. MCP Apps <span class="tag">MCP</span><span class="tag">MCP Apps</span><span class="tag">host</span></h3>
-<p><code>server.py</code> publishes the bank's tools once. One tool carries a <code>ui://</code> screen (<code>web/spending.html</code>), which a host renders in a sandboxed frame. The screen's Dispute button calls the server's <code>open_dispute</code> tool through the host. <code>host/</code> is a small host of our own, so the demo also works without Copilot.</p>
+<p><code>server.py</code> publishes the bank's tools once. One tool carries a <code>ui://</code> screen (<code>web/spending.html</code>), which a host renders in a sandboxed frame. The screen's Dispute button calls the server's <code>open_dispute</code> tool through the host. <code>host/</code> is a small host written for the workshop, so the demo also works without Copilot.</p>
 </div>
 
 <div class="card">
@@ -94,7 +94,7 @@
 
 <div class="card">
 <h3>6. Agent API <span class="tag">agents as services</span><span class="tag">code generation</span><span class="tag">review</span></h3>
-<p><code>/ask</code> answers anything with the agent and records how it answered. When a kind of question repeats, a second agent writes a Python function for it. The function is checked (allowed imports only, and it must reproduce the agent's earlier answers) before it gets its own route, which answers with no model call.</p>
+<p><code>/ask</code> answers anything with the agent and records how it answered. When a kind of question repeats, a second agent writes a Python function for it. The function is checked (allowed imports only, and it must reproduce the agent's earlier answers) before it gets its own route, which answers with no model call. The checks are a teaching deny-list that a determined author can get around; a real deployment runs generated code in an isolated sandbox and has a person review it first.</p>
 </div>
 
 <h2>Homework</h2>

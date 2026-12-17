@@ -1,8 +1,8 @@
-"""What if the model could look? One tool call: the model asks for data, our code fetches it, the model answers.
+"""What if the model could look? One tool call: the model asks for data, the program fetches it, the model answers.
 
-The model never touches the bank's systems. It only writes a request ("call get_transactions with these
-arguments"). Our code decides whether to run it, runs it, and sends the result back as a new message. That
-round trip is a tool call, and it is the only way an LLM acts on anything.
+The model never touches the bank's systems. It writes a request ("call get_transactions with these
+arguments"). The program decides whether to run it, runs it, and sends the result back as a new message.
+That round trip is a tool call. An LLM can read data or change anything outside its reply only through one.
 """
 
 import json
@@ -15,7 +15,7 @@ QUESTION = "What did I spend on travel last month?"
 SYSTEM = f"You are the {bank.BANK} assistant. Today is {bank.TODAY}. Answer from the customer's real data."
 
 # The tool, described in JSON Schema. The model reads the name and description to decide when to use it,
-# and the parameters to decide what to pass. The function itself stays on our side.
+# and the parameters to decide what to pass. The function itself runs in this program, never in the model.
 GET_TRANSACTIONS = {
     "type": "function",
     "function": {
@@ -48,9 +48,9 @@ def ask(question: str) -> str:
     args = json.loads(call.function.arguments)
     print(f"MODEL ASKS:  {call.function.name}({args})")
 
-    # Our code runs the real function. This is where permissions, logging and limits belong.
+    # The program runs the real function. This is where permissions, logging and limits belong.
     result = bank.get_transactions(**args)
-    print(f"WE RETURN:\n{result}\n")
+    print(f"TOOL RETURNS:\n{result}\n")
 
     # Call 2: the request and its result go back into the conversation, and the model answers from them.
     messages += [request, {"role": "tool", "tool_call_id": call.id, "content": result}]
