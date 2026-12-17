@@ -1,0 +1,203 @@
+<!doctype html>
+<!--
+  The spending card: an MCP App. The server publishes this file as the resource ui://bank/spending.html,
+  and the tool show_spending points at it. A host (VS Code Copilot, Claude, or host/ in this folder)
+  renders it in a sandboxed iframe and talks to it over postMessage.
+
+  The page never fetches from the bank. It gets its data from the host (the result of show_spending)
+  and asks the host to call tools for it (open_dispute). The host decides what reaches the server,
+  which is why the frame can run with no network access beyond the CDN its CSP allows.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spending card</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1b1f24; --muted: #5d6673; --line: #e4e7eb;
+    --bar: #3a6ff7; --bar-bg: #eef1f6; --chip: #f3f5f8;
+    --warn-fg: #8a4b00; --warn-bg: #fff3e0; --ok-fg: #13653a; --ok-bg: #e5f6ec; --err-fg: #a1241c;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16181c; --fg: #e8eaed; --muted: #9aa3ae; --line: #2b2f36;
+      --bar: #6d94ff; --bar-bg: #23272e; --chip: #23272e;
+      --warn-fg: #ffc27a; --warn-bg: #3a2a12; --ok-fg: #7ee2a8; --ok-bg: #143321; --err-fg: #ff8f86;
+      color-scheme: dark;
+    }
+  }
+  /* The host's theme wins over the OS setting when the host sends one (see applyTheme below). */
+  :root[data-theme="dark"] {
+    --bg: #16181c; --fg: #e8eaed; --muted: #9aa3ae; --line: #2b2f36;
+    --bar: #6d94ff; --bar-bg: #23272e; --chip: #23272e;
+    --warn-fg: #ffc27a; --warn-bg: #3a2a12; --ok-fg: #7ee2a8; --ok-bg: #143321; --err-fg: #ff8f86;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--fg);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .muted { color: var(--muted); }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 13px; font-weight: 600; margin: 0; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .total { font-size: 28px; font-weight: 650; margin: 4px 0 14px; font-variant-numeric: tabular-nums; }
+  h2 { font-size: 13px; font-weight: 600; margin: 18px 0 8px; }
+
+  .bars { display: grid; grid-template-columns: minmax(90px, auto) 1fr auto; gap: 6px 10px; align-items: center; }
+  .bars .name { text-transform: capitalize; }
+  .track { height: 8px; background: var(--bar-bg); border-radius: 4px; overflow: hidden; }
+  .fill { height: 100%; background: var(--bar); border-radius: 4px; }
+  .amt { text-align: right; font-variant-numeric: tabular-nums; }
+
+  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .merchant { font-weight: 550; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .side { grid-row: span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .chip { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .chip.ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .error { color: var(--err-fg); font-size: 12px; }
+  button {
+    font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--line); background: transparent; color: var(--fg);
+  }
+  button:hover:not(:disabled) { border-color: var(--bar); color: var(--bar); }
+  button:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+  button:disabled { cursor: default; opacity: .6; }
+</style>
+</head>
+<body>
+<main id="card" aria-live="polite">
+  <p class="muted">Waiting for the spending summary from the host…</p>
+</main>
+
+<script type="module">
+// The bundle with its dependencies inlined, pinned to one version. The server's resource CSP names
+// cdn.jsdelivr.net, so the host lets this one origin load code into the frame and nothing else.
+import { App } from "https://cdn.jsdelivr.net/npm/@modelcontextprotocol/ext-apps@2.1.0/dist/src/app-with-deps.js";
+
+const card = document.getElementById("card");
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// ---- 1. Create the App -----------------------------------------------------------------------------
+// The name and version reach the host in the ui/initialize request. The empty object is the App's
+// own capabilities: this screen offers the host no tools of its own.
+const app = new App({ name: "Spending card", version: "1.0.0" }, {});
+
+// ---- 2. Register handlers before connecting --------------------------------------------------------
+// The host may send the tool result the moment the handshake finishes. A handler set after
+// connect() could miss it, so every handler is in place first.
+
+// The arguments the model (or the host) called show_spending with. They arrive before the result,
+// so the card can name the month while the server is still working.
+app.ontoolinput = ({ arguments: args }) => {
+  if (args?.month) card.innerHTML = `<p class="muted">Loading spending for ${escape(monthName(args.month))}…</p>`;
+};
+
+// The tool's result. structuredContent is the SpendingSummary JSON from server.py; the text content
+// beside it is what a model reads, and this screen ignores it.
+app.ontoolresult = (result) => {
+  if (result.isError || !result.structuredContent) {
+    card.innerHTML = `<p class="error">The tool returned an error: ${escape(result.content?.[0]?.text ?? "unknown")}</p>`;
+    return;
+  }
+  render(result.structuredContent);
+};
+
+// The host's theme, sent at start-up and again whenever the user switches it.
+app.onhostcontextchanged = (context) => applyTheme(context.theme);
+
+// The host is about to remove the frame. Nothing here needs saving, so it answers at once.
+app.onteardown = async () => ({});
+
+// ---- 3. Connect ------------------------------------------------------------------------------------
+// connect() posts ui/initialize to window.parent, receives the host's capabilities and context, then
+// sends ui/notifications/initialized. It also starts reporting this page's height, so the host can
+// size the frame to fit the content.
+await app.connect();
+applyTheme(app.getHostContext()?.theme);
+
+// ---- 4. Call a server tool from the screen ---------------------------------------------------------
+// callServerTool sends tools/call to the host, not to the server. The host checks the call, forwards
+// it to the MCP server it already holds a session with, and passes the result back. The model is not
+// involved, so a button press costs no tokens and cannot be talked out of by a prompt.
+async function dispute(button) {
+  const id = button.dataset.id;
+  const slot = button.closest(".side");
+  button.disabled = true;
+  button.textContent = "Opening…";
+  try {
+    const result = await app.callServerTool({
+      name: "open_dispute",
+      arguments: { transaction_id: id, reason: "Raised from the spending card" },
+    });
+    const text = result.content?.find((c) => c.type === "text")?.text ?? "";
+    const ref = text.match(/D-\d+/)?.[0];
+    // The server's own words are shown, so "already disputed" or "no transaction" reach the user too.
+    button.replaceWith(Object.assign(document.createElement("span"), {
+      className: ref ? "chip ok" : "chip",
+      textContent: ref ? `Dispute ${ref}` : text,
+    }));
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "Dispute";
+    slot.insertAdjacentHTML("beforeend", `<span class="error">${escape(error.message ?? error)}</span>`);
+  }
+}
+
+// ---- drawing ---------------------------------------------------------------------------------------
+
+function render(summary) {
+  const top = summary.categories[0]?.total || 1;
+  // Two charges with the same merchant, date and amount are worth a second look; the second one is
+  // marked so the Dispute button sits next to an obvious reason to press it.
+  const seen = new Set();
+  const repeat = (t) => { const key = `${t.merchant}|${t.date}|${t.amount}`; const hit = seen.has(key); seen.add(key); return hit; };
+
+  card.innerHTML = `
+    <header><h1>Card spending · ${escape(monthName(summary.month))}</h1>
+      <span class="muted">${summary.transactions.length} payments</span></header>
+    <div class="total">${money.format(summary.total)}</div>
+
+    <div class="bars" role="list" aria-label="Spending by category">
+      ${summary.categories.map((c) => `
+        <span class="name" role="listitem">${escape(c.category)}</span>
+        <div class="track" aria-hidden="true"><div class="fill" style="width:${(100 * c.total / top).toFixed(1)}%"></div></div>
+        <span class="amt">${money.format(c.total)}</span>`).join("")}
+    </div>
+
+    <h2>Transactions</h2>
+    <ul>
+      ${summary.transactions.map((t) => `
+        <li>
+          <span class="merchant">${escape(t.merchant)}</span>
+          <span class="side">
+            <span class="amt">${money.format(t.amount)}</span>
+            <button type="button" data-id="${escape(t.id)}" aria-label="Dispute ${escape(t.merchant)} on ${escape(t.date)}">Dispute</button>
+          </span>
+          <span class="meta">${escape(t.date)} · ${escape(t.category)}${t.note ? " · " + escape(t.note) : ""}
+            ${repeat(t) ? '<span class="chip warn">possible duplicate</span>' : ""}</span>
+        </li>`).join("")}
+    </ul>`;
+
+  for (const button of card.querySelectorAll("button[data-id]")) {
+    button.addEventListener("click", () => dispute(button));
+  }
+}
+
+function monthName(month) {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+function applyTheme(theme) {
+  if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+}
+</script>
+</body>
+</html>

@@ -1,30 +1,38 @@
-"""What if we wrote a tool once and every assistant could use it? Chapter 1's agent, with its tools served over MCP."""
+"""Chapter 1's agent with its tools replaced by one MCP server: the same server VS Code and host/ use.
 
-import asyncio
+Building the agent starts nothing. MCPServerStdio only records how to start server.py; the child
+process runs while main.py holds `async with server`.
+"""
+
 import os
 import sys
 from pathlib import Path
 
-from agents import Runner
 from agents.mcp import MCPServerStdio
 
-from agent_workshop.chapters import previous
-from agent_workshop.trace import print_run, show
+from agent_workshop import bank
+from agent_workshop.chapters import load
 
-QUESTION = "What did I spend on travel last month, and what was the biggest item?"
 SERVER = Path(__file__).resolve().parent / "server.py"
 
+# The MCP client starts the server with a minimal environment unless told otherwise; passing ours lets
+# settings such as WORKSHOP_BANK reach it, so the server and the agent name the same bank.
+server = MCPServerStdio(
+    params={"command": sys.executable, "args": [str(SERVER)], "env": dict(os.environ)},
+    name=f"{bank.BANK} tools",
+    # The tool list is fixed for the life of the process, so one tools/list is enough.
+    cache_tools_list=True,
+)
 
-async def main() -> None:
-    # The MCP client starts the server with a minimal environment unless told otherwise; pass ours so
-    # settings such as WORKSHOP_BANK reach it.
-    params = {"command": sys.executable, "args": [str(SERVER)], "env": dict(os.environ)}
-    async with MCPServerStdio(params=params) as server:
-        show("discover", ", ".join(t.name for t in await server.list_tools()))
-        # Same agent as example 11. The only change: no tools of its own; it asks the server what exists.
-        agent = previous("11").agent.clone(tools=[], mcp_servers=[server])
-        print_run(QUESTION, await Runner.run(agent, QUESTION))
+base = load("1.5").agent
 
-
-if __name__ == "__main__":
-    asyncio.run(main())
+# The agent keeps its model and its rule about real data. Its own function tools go; it learns what
+# exists by asking the server, so a tool added to server.py reaches this agent, VS Code and Claude at once.
+agent = base.clone(
+    instructions=base.instructions + (
+        " For a month's spending, call show_spending: the customer may be looking at its card, so keep "
+        "your answer to the totals and what stands out."
+    ),
+    tools=[],
+    mcp_servers=[server],
+)

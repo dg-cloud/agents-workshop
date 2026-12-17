@@ -1,0 +1,145 @@
+<!doctype html>
+<!--
+  The browser half of the workshop host. It does what VS Code's chat view does with an MCP App:
+    1. gets the tool result and the ui:// HTML from the backend (host/server.py, which holds the MCP session),
+    2. puts the HTML in a sandboxed iframe with a Content-Security-Policy built from the server's declaration,
+    3. connects an AppBridge to the frame over postMessage and sends it the tool input and result,
+    4. relays the frame's tools/call requests to the backend, which forwards them to the MCP server.
+  The right-hand panel prints each message, so the room can watch the protocol.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workshop host</title>
+<style>
+  :root { --bg: #f6f7f9; --panel: #ffffff; --fg: #1b1f24; --muted: #5d6673; --line: #e1e4e8; --accent: #3a6ff7; --you: #e8eefe; color-scheme: light; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1114; --panel: #16181c; --fg: #e8eaed; --muted: #9aa3ae; --line: #2b2f36; --accent: #6d94ff; --you: #1d2740; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 16px; max-width: 1200px; margin: 0 auto; padding: 16px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  h1 { font-size: 15px; margin: 0 0 12px; }
+  .bubble { padding: 10px 12px; border-radius: 10px; margin: 0 0 10px; max-width: 640px; }
+  .you { background: var(--you); margin-left: auto; }
+  .call { color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+  code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  iframe { width: 100%; max-width: 640px; height: 160px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); display: block; }
+  aside { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; align-self: start; position: sticky; top: 16px; }
+  aside h2 { font-size: 13px; margin: 0 0 8px; }
+  #log { margin: 0; padding: 0; list-style: none; max-height: 70vh; overflow: auto; }
+  #log li { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 5px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  #log .dir { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <section>
+    <h1>Workshop host</h1>
+    <p class="bubble you">How did my November spending break down?</p>
+    <p class="call" id="call">Loading…</p>
+    <div id="slot"></div>
+  </section>
+  <aside>
+    <h2>Messages between host and screen</h2>
+    <ul id="log"></ul>
+  </aside>
+</div>
+
+<script type="module">
+// AppBridge is the host side of the MCP Apps protocol. The +esm build from jsDelivr resolves the
+// package's own imports (the MCP SDK and zod) to CDN URLs, so the page needs no bundler.
+import { AppBridge, PostMessageTransport } from "https://cdn.jsdelivr.net/npm/@modelcontextprotocol/ext-apps@2.1.0/dist/src/app-bridge.js/+esm";
+
+const logList = document.getElementById("log");
+function log(direction, text) {
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="dir">${direction}</span> `;
+  li.append(text);
+  logList.append(li);
+  logList.scrollTop = logList.scrollHeight;
+}
+const brief = (value) => JSON.stringify(value).slice(0, 160);
+
+// ---- 1. Ask the backend for the tool result and the screen ------------------------------------------
+const month = new URLSearchParams(location.search).get("month") ?? "2026-11";
+const screen = await fetch(`/api/open?month=${encodeURIComponent(month)}`).then((r) => r.json());
+document.getElementById("call").innerHTML =
+  `Assistant called <code>${screen.tool}(${JSON.stringify(screen.arguments)})</code>, which shows <code>${screen.resourceUri}</code>`;
+
+// ---- 2. Build the frame -----------------------------------------------------------------------------
+// sandbox="allow-scripts" without allow-same-origin gives the frame an opaque origin: it cannot read
+// this page, its cookies or its storage, and postMessage is its only way out.
+const frame = document.createElement("iframe");
+frame.setAttribute("sandbox", "allow-scripts");
+frame.title = "Spending card";
+document.getElementById("slot").append(frame);
+
+// The server listed the origins its screen loads from (resourceDomains) and calls (connectDomains).
+// The host turns that list into a policy the browser enforces, so the screen cannot load code or
+// send data anywhere it did not declare.
+function withPolicy(html, csp) {
+  const res = (csp.resourceDomains ?? []).join(" ");
+  const connect = (csp.connectDomains ?? []).join(" ") || "'none'";
+  const policy = [
+    "default-src 'none'",
+    `script-src 'unsafe-inline' ${res}`,
+    `style-src 'unsafe-inline' ${res}`,
+    `img-src data: ${res}`,
+    `font-src ${res}`,
+    `connect-src ${connect}`,
+  ].join("; ");
+  return html.replace(/<head>/i, `<head><meta http-equiv="Content-Security-Policy" content="${policy}">`);
+}
+
+// ---- 3. Connect the bridge before the frame loads ----------------------------------------------------
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const bridge = new AppBridge(
+  null,                                              // no MCP client in the browser; the backend holds it
+  { name: "Workshop host", version: "1.0.0" },
+  { serverTools: {}, logging: {} },                  // what the host offers the screen
+  { hostContext: { theme: dark.matches ? "dark" : "light" } },
+);
+
+// The screen asks to call a server tool. With no client in the browser, the host relays the request
+// to its backend, which checks the tool's visibility and forwards it over the MCP session.
+bridge.oncalltool = async (params) => {
+  log("screen → host", `tools/call ${params.name} ${brief(params.arguments)}`);
+  const response = await fetch("/api/tools/call", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error ?? response.statusText);
+  log("host → screen", `result ${brief(result.content)}`);
+  return result;
+};
+
+// The screen finished its handshake (ui/initialize, then ui/notifications/initialized). Only now is it
+// listening, so the tool input and result go out here and not earlier.
+bridge.oninitialized = async () => {
+  log("screen → host", "initialized");
+  await bridge.sendToolInput({ arguments: screen.arguments });
+  log("host → screen", `tool-input ${brief(screen.arguments)}`);
+  await bridge.sendToolResult(screen.result);
+  log("host → screen", `tool-result total ${screen.result.structuredContent?.total}`);
+};
+
+// The screen reports its content height; the host sizes the frame to it so nothing scrolls inside.
+bridge.onsizechange = ({ height }) => { if (height) frame.style.height = `${Math.ceil(height)}px`; };
+
+// A theme change in the OS reaches the screen as a host-context change.
+dark.addEventListener("change", (e) => bridge.sendHostContextChange({ theme: e.matches ? "dark" : "light" }));
+
+// The transport sends to the frame's window and accepts messages only from that window.
+await bridge.connect(new PostMessageTransport(frame.contentWindow, frame.contentWindow));
+log("host", `bridge connected; loading ${screen.resourceUri}`);
+
+// ---- 4. Load the screen ------------------------------------------------------------------------------
+frame.srcdoc = withPolicy(screen.html, screen.csp);
+</script>
+</body>
+</html>
