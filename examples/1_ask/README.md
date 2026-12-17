@@ -4,6 +4,9 @@
 
 A customer could ask the bank's assistant about their own money and get a true answer?
 
+Five small steps build one agent. 1.1 to 1.4 use the plain OpenAI client and no agent framework, so every
+part is visible. 1.5 rebuilds the same agent in the OpenAI Agents SDK, and every later stop starts from it.
+
 ## Run it
 
 ```bash
@@ -15,6 +18,83 @@ uv run workshop run 1.5   # the same agent in the OpenAI Agents SDK
 uv run workshop explain 1.5
 ```
 
+| Example | Interactive | Stop it | State it writes |
+|---|---|---|---|
+| 1.1, 1.2 | No. Each asks one fixed question and exits | Exits on its own | None |
+| 1.3 | Yes, in a terminal: type questions, press Enter on an empty line to quit. Without a terminal it answers "What did I spend on travel last month?" and exits | Empty line, or Ctrl+C | None; the conversation lives in memory only |
+| 1.4 | No. Two scripted conversations | Exits on its own | `4_memory_and_knowledge/memory.json`, deleted at the start of every run |
+| 1.5 | No. One fixed question | Exits on its own | None |
+
+No ports are used. Each run makes 1 to 6 model calls.
+
+## What you'll see
+
+Excerpts from recorded runs on 2026-12-16. Wording changes from run to run; the steps and totals are what to
+check. All runs are listed in [docs/results.md](../../docs/results.md).
+
+**1.1, gpt-4.1.** The model has no access to the account, so it says so (other runs may invent a number):
+
+```text
+YOU:   What did I spend on travel last month?
+MODEL: I don’t have access to your private account information or transaction history. To find out how much you spent on travel last month, please log into your Harbor Bank online banking or mobile app and filter your transactions by category (“Travel”) and date (November 2026). If you need step-by-step instructions, let me know!
+```
+
+gpt-4.1-mini gave the same kind of refusal.
+
+**1.2, gpt-4.1.** The model writes a request, the program runs it, and the result goes back:
+
+```text
+MODEL ASKS:  get_transactions({'since': '2026-11-01', 'until': '2026-11-30', 'category': 'travel'})
+TOOL RETURNS:
+T-5012  2026-11-03  Casa Alfama Hotel, Lisbon      -451.20 USD  travel  (EUR 412.80)
+T-5013  2026-11-03  Casa Alfama Hotel, Lisbon      -451.20 USD  travel  (EUR 412.80)
+T-5018  2026-11-07  SkyBridge Airlines              -95.00 USD  travel  (seat upgrade)
+
+ANSWER:      Last month, you spent a total of $997.40 on travel. This includes:
+```
+
+gpt-4.1-mini made the same call and gave the same total.
+
+**1.3, gpt-4.1, without a terminal.** One question needs one step here; in the chat, try one that needs two:
+
+```text
+STEP 1: model calls get_transactions({'since': '2026-11-01', 'until': '2026-11-30', 'category': 'travel'})
+        tool returns:
+T-5012  2026-11-03  Casa Alfama Hotel, Lisbon      -451.20 USD  travel  (EUR 412.80)
+...
+ANSWER: Last month, you spent a total of $997.40 USD on travel. Here are the details:
+```
+
+**1.4, gpt-4.1.** Conversation 1 saves a fact; conversation 2 starts a new messages list and still knows it:
+
+```text
+YOU:    I'm saving for a house deposit: $40,000 by December 2027. Please keep that in mind.
+  step  remember({'fact': 'The customer is saving for a house deposit: $40,000 by December 2027.'})
+        -> saved
+...
+--- conversation 2: a new messages list; only memory.json carried over ---
+  step  get_transactions({'since': '2026-11-01', 'until': '2026-11-30', 'category': 'Hotels'})
+        -> no transactions
+  step  search_policies({'query': 'time limit to dispute a card transaction'})
+        -> [Card disputes (Card Terms v4) | Harbor Bank Card Terms v4, current | 2026-10-01]
+AGENT:  You can dispute a card transaction (such as a duplicate hotel charge) within 120 days of the transaction date. [...]
+```
+
+The `Hotels` filter matches no category, so the lookup comes back empty; 1.4's tool description does not list
+the categories. gpt-4.1-mini made the same mistake with `hotel`, and then told the customer there was no
+double charge.
+
+**1.5, gpt-4.1-mini** (no gpt-4.1 log was recorded). The SDK runs the loop; the trace shows two lookups:
+
+```text
+     goal  Compare my travel spending in November with October.
+   step 1  get_transactions({"since": "2026-10-01", "until": "2026-10-31", "category": "travel"})
+   step 2  get_transactions({"since": "2026-11-01", "until": "2026-11-30", "category": "travel"})
+   answer  In October, your travel spending was $684.00 for a flight to Lisbon.
+[...]
+So, your travel spending increased from $684.00 in October to $997.40 in November.
+```
+
 ## How it's built
 
 | Step | Building block | Where |
@@ -22,6 +102,7 @@ uv run workshop explain 1.5
 | 1.1 | A model call: messages in, one message out | `1_ask_the_model/main.py:17` |
 | 1.2 | A tool: a JSON Schema the model reads, a function the program runs | `2_one_tool_call/main.py:19`, `:38` |
 | 1.3 | The agent loop: call the model, run what it asks for, repeat until it answers in words | `3_agent_loop/main.py:48` |
+| 1.3 | The chat, or one question when there is no terminal | `3_agent_loop/main.py:70`, `:80` |
 | 1.4 | Knowledge: a search tool whose results land in the conversation | `4_memory_and_knowledge/main.py:48` |
 | 1.4 | Short-term memory: the messages list, resent on every call | `4_memory_and_knowledge/main.py:91` |
 | 1.4 | Long-term memory: a file written by a tool and read into the system prompt | `4_memory_and_knowledge/main.py:27`, `:33` |
@@ -29,3 +110,23 @@ uv run workshop explain 1.5
 
 The model never reaches the bank's systems. It writes a request for a tool, and the program decides
 whether to run it. Everything later in the workshop adds tools, context or other agents around this same loop.
+
+## Try this
+
+| Change | What should happen |
+|---|---|
+| In the 1.3 chat, ask "Compare my travel spending in November with October" | Two `get_transactions` calls, one per month, before the answer |
+| In 1.3, set `max_steps` to 1 at `3_agent_loop/main.py:49` and ask the same question | After the first round of lookups the loop prints `Stopped: hit the step limit.` and no answer |
+| In 1.4, change the `category` description at `4_memory_and_knowledge/main.py:63` to list the categories from 1.2 | The model is more likely to filter on `travel` instead of an invented category |
+| Run 1.4 twice | The same output both times: `memory.json` is deleted at the start |
+
+## Read next
+
+| Link | Why read it |
+|---|---|
+| [Function calling](https://developers.openai.com/api/docs/guides/function-calling) (OpenAI) | The request-and-result round trip 1.2 does by hand, in the API's own terms |
+| [ReAct](https://arxiv.org/abs/2210.03629) (Yao et al., 2022) | The loop in 1.3: reason, act with a tool, observe, repeat |
+| [Toolformer](https://arxiv.org/abs/2302.04761) (Schick et al., 2023) | Early evidence that models can learn when and how to call tools |
+| [Retrieval-augmented generation](https://arxiv.org/abs/2005.11401) (Lewis et al., 2020) | The paper that named the R in RAG, which 1.4's search tool does in miniature |
+| [OpenAI Agents SDK: running agents](https://openai.github.io/openai-agents-python/running_agents/) | What `Runner.run` does on each turn, and the turn limit |
+| [OpenAI Agents SDK: tools](https://openai.github.io/openai-agents-python/tools/) | How `function_tool` writes the schema from a function's type hints and docstring |
