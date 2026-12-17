@@ -22,9 +22,9 @@ def _list() -> None:
     width = max(len(e.id) for e in examples)
     headings = set()
     for example in examples:
-        # A stop with several examples gets a heading; a stop that is a single example does not.
+        # Every stop gets a heading line: the stop folder's name, or the example's own for a one-example stop.
         parent = example.path.parent
-        heading = parent.name if chapters.NUMBERED.match(parent.name) else None
+        heading = parent.name if chapters.NUMBERED.match(parent.name) else example.path.name
         if example.id.startswith("h"):
             heading = "homework"
         if heading and heading not in headings:
