@@ -1,4 +1,4 @@
-"""The studio agent: 1.5's assistant plus the document tools.
+"""The studio agent: 1.6's assistant plus the document tools.
 
 Nothing about the loop changes. The agent gets new verbs (document.TOOLS) and three sentences telling it
 how to work with a reader: build the document a section at a time, read before editing, and change only
@@ -10,7 +10,7 @@ from agents import function_tool
 import document
 from agent_workshop.chapters import load
 
-base = load("1.5").agent
+base = load("1.6").agent
 
 agent = base.clone(
     name="Studio",

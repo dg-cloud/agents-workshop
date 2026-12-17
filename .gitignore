@@ -1,4 +1,7 @@
 .venv/
+doppler.yaml
+.envrc
+
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -8,5 +11,5 @@ build/
 # State the examples write while they run; each demo resets its own.
 .state/
 *.sqlite
-examples/1_ask/4_memory_and_knowledge/memory.json
+examples/1_ask/4_memory/memory.json
 examples/4_knows_you/3_learns_procedures/skills/

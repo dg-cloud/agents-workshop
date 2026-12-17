@@ -104,7 +104,7 @@ the same call and gave the same totals. The local host was not part of the recor
 | Host backend: refuse tools the screen may not call | `host/server.py:106` |
 | Host page: sandboxed frame and the CSP built from the server's list | `host/index.html:85`, `:93` |
 | Host page: the AppBridge, relaying `tools/call` and sending the result | `host/index.html:109`, `:118`, `:133` |
-| The agent: 1.5's agent with its tools swapped for the MCP server | `agent.py:21`, `agent.py:34` |
+| The agent: 1.6's agent with its tools swapped for the MCP server | `agent.py:30`, `agent.py:34` |
 | Discovery printout and the run | `main.py:24` |
 
 The card never talks to the server. It receives the tool result from the host, and every tool call it makes

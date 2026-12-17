@@ -2,7 +2,7 @@
 
 The building blocks, one file each:
     document.py        the document the agent works on, and one tool per editing verb (write, replace, move)
-    agent.py           1.5's agent cloned as "Studio", with those tools and a few lines on how to edit
+    agent.py           1.6's agent cloned as "Studio", with those tools and a few lines on how to edit
     backend/server.py  runs the agent with the conversation so far and records each step as an event
     web/index.html     a word-processor page with the chat on the side; it polls the server for changes
 

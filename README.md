@@ -43,7 +43,7 @@ policy in `fixtures/bank/` is made up, and "today" is fixed at 2026-12-16 so the
 
 | Id | What if | Interactive | Port | Read |
 |---|---|---|---|---|
-| 1.1 to 1.5 | A customer could ask about their money? A model call, one tool call, the loop, memory and knowledge from scratch, then the SDK | 1.3 is a terminal chat | none | [examples/1_ask](examples/1_ask/README.md) |
+| 1.1 to 1.6 | A customer could ask about their money? A model call, one tool call, the loop, memory, knowledge, then the SDK | 1.3 is a terminal chat | none | [examples/1_ask](examples/1_ask/README.md) |
 | 2 | It wrote the document with you? A report built and edited beside the chat | A browser page | 8765 | [examples/2_documents](examples/2_documents/README.md) |
 | 3 | The bank's tools appeared in your assistant, with their own screens? MCP plus an MCP App | The local host is a browser page | 8766, 8767 | [examples/3_mcp_apps](examples/3_mcp_apps/README.md) |
 | 4.1 to 4.3 | It knew today's policy and remembered you? Retrieval, memory, skills | No | none | [examples/4_knows_you](examples/4_knows_you/README.md) |
@@ -62,11 +62,11 @@ approves the freeze itself and says so.
 ## Which model
 
 Every example was run on 2026-12-16 with `gpt-4.1` and `gpt-4.1-mini` on OpenAI, and every run exited 0. There
-is no `gpt-4.1` log for 1.5 or 4.2; those READMEs show the `gpt-4.1-mini` output. The full table, including the
+is no `gpt-4.1` log for 4.2; that README shows the `gpt-4.1-mini` output. The full table, including the
 runs where a model got a number wrong, is in [docs/results.md](docs/results.md).
 
 `gpt-4.1` is the default and the model the "what you'll see" excerpts come from. `gpt-4.1-mini` runs every
-example, but slips more: in the recorded runs it told a customer there was no hotel charge (1.4), skipped
+example, but slips more: in the recorded runs it skipped
 looking up the charges it was asked about (4.1), and ignored the prompt change that h2 uses to trip its
 output check. Wording differs on every run with either model.
 
@@ -101,6 +101,6 @@ output check. Wording differs on every run with either model.
 
 Make a numbered folder with a `main.py` whose docstring's first line is the what-if question, and keep the run
 behind `if __name__ == "__main__":`. Start from an earlier agent with
-`agent_workshop.chapters.load("1.5").agent.clone(...)`; `workshop explain` then shows what yours adds. If
+`agent_workshop.chapters.load("1.6").agent.clone(...)`; `workshop explain` then shows what yours adds. If
 you clone some other agent from the loaded example (a specialist rather than its `agent`), set
 `BASE = <that agent>` in your `main.py` so `explain` compares against it.

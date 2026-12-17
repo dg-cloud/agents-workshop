@@ -13,7 +13,8 @@ How the runs were made:
   them (5.2 run 1, 6 run 2) fail in ways the code on `main` handles, so they were probably made on earlier code.
 - Run times for `gpt-4.1` come from the runner's summary, in whole seconds. The `gpt-4.1-mini` logs record no
   run time.
-- No `gpt-4.1` log exists for 1.5 or 4.2. Their READMEs show the `gpt-4.1-mini` output instead.
+- No `gpt-4.1` log exists for 4.2. Its README shows the `gpt-4.1-mini` output instead.
+- On 2026-12-17, 1.4 was split into 1.4 (memory) and 1.5 (knowledge). The SDK example moved from 1.5 to 1.6. The table below uses the ids from the 2026-12-16 runs, so its 1.5 row is today's 1.6.
 
 Model output changes from run to run. The outcome column says what one run did, so a different wording on
 your machine is expected; a different outcome (a wrong total, a skipped step) is what the column helps you spot.
@@ -55,4 +56,4 @@ in each README are copied from them unchanged.
 | A sentence stating a total that matches no single category is listed as unverified and left wrong | 5.2 on mini | Fix in PR #4, not merged |
 | The agent writes a wrong total when nothing checks it | 2 on gpt-4.1, 4.2 on mini | Stop 2 and 4.2 have no check; 5.2 adds one in code |
 | A small model ignores a prompt change, so the output guardrail has nothing to catch | h2 on mini | The guardrail compares the answer with code and passes a correct answer, whatever the prompt said |
-| A category the bank does not use (`Hotels`, `hotel`) returns no transactions | 1.4 on both models | 1.4's tool description says only "Optional category"; 1.2 and 1.3 list the valid ones |
+| A category the bank does not use (`Hotels`, `hotel`) returns no transactions | old combined 1.4, 2026-12-16 | Gone with the split: 1.4 now lists the categories, and 1.5 ranks passages instead of a raw keyword search |

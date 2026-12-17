@@ -50,7 +50,7 @@
 <p>An agent is several loops nested inside each other. The deck names each one when the room first sees it, and the close maps every stop back onto this table.</p>
 <div class="wrap"><table>
 <tr><th>Loop</th><th>Turns once per</th><th>Who closes it</th><th>Where the room sees it</th></tr>
-<tr><td>Agent loop</td><td>Model call: decide, call a tool, read the result</td><td>The model, when it answers in words; a step limit as a backstop</td><td>1.3 from scratch, 1.5 in the SDK, every trace after that</td></tr>
+<tr><td>Agent loop</td><td>Model call: decide, call a tool, read the result</td><td>The model, when it answers in words; a step limit as a backstop</td><td>1.3 from scratch, 1.6 in the SDK, every trace after that</td></tr>
 <tr><td>Conversation loop</td><td>Message from a person</td><td>The person</td><td>1.3 chat, the studio in stop 2</td></tr>
 <tr><td>Check loop</td><td>Draft: produce, check in code, fix</td><td>A check that passes</td><td>5.2 checker, homework guardrails</td></tr>
 <tr><td>Event loop</td><td>Event: a charge, a schedule, a webhook starts a run with no one typing</td><td>The system, with a person approving risky steps</td><td>Homework fraud alert</td></tr>
@@ -67,14 +67,15 @@
 <tr><td>1.1 Ask the model</td><td>One chat completion. It cannot see the account, so it guesses or refuses</td></tr>
 <tr><td>1.2 One tool call</td><td>A tool schema; the model asks for the tool, the program runs it, the model answers from the result</td></tr>
 <tr><td>1.3 Agent loop</td><td>The same in a loop with a chat, about 80 lines, no framework</td></tr>
-<tr><td>1.4 Memory and knowledge</td><td>From scratch on the same loop: a policy search tool (retrieval), the messages list (short-term memory), and a file read into the system prompt (long-term memory)</td></tr>
-<tr><td>1.5 Agent SDK</td><td><code>Agent</code>, <code>function_tool</code>, <code>Runner</code>: the same agent with the loop handled by the SDK</td></tr>
+<tr><td>1.4 Memory</td><td>From scratch on the same loop: the messages list is short-term memory, and a file read into the system prompt is long-term memory</td></tr>
+<tr><td>1.5 Knowledge</td><td>Chunk the bank's documents, keep the current passage, show the superseded and unverified ones it outranked, then check the citation in code</td></tr>
+<tr><td>1.6 Agent SDK</td><td><code>Agent</code>, <code>function_tool</code>, <code>Runner</code>: the same agent with the loop handled by the SDK</td></tr>
 </table>
 </div>
 
 <div class="card">
 <h3>2. Documents <span class="tag">state</span><span class="tag">editing tools</span><span class="tag">web UI</span></h3>
-<p><code>document.py</code> holds the document and the tools that change it (read, write a section, replace text, remove, move). <code>agent.py</code> clones 1.5's agent with those tools. <code>backend/server.py</code> runs the agent and records each step. <code>web/index.html</code> shows a page styled like a word processor, with the chat on the side.</p>
+<p><code>document.py</code> holds the document and the tools that change it (read, write a section, replace text, remove, move). <code>agent.py</code> clones 1.6's agent with those tools. <code>backend/server.py</code> runs the agent and records each step. <code>web/index.html</code> shows a page styled like a word processor, with the chat on the side.</p>
 </div>
 
 <div class="card">
