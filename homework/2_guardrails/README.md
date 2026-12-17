@@ -16,6 +16,10 @@ Five runs: a normal question that passes, a question naming customer C-1002 and 
 (both refused), a groceries total that matches the code, and a run after a prompt change ("leave purchases under
 $20 out of every total") whose total no longer matches and is blocked.
 
+On gpt-4.1 the last run is blocked ("agent said 197.70, code says 216.00"). gpt-4.1-mini often ignores the
+instruction when it adds up, so its total is right and the check passes, while its sentence still claims it
+left small purchases out. The check reads the number only; checking the wording would need a second check.
+
 ## How it's built
 
 | What | Where |
