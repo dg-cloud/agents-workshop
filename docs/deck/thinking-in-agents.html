@@ -54,17 +54,22 @@ h1, h2 { font-weight: 500; letter-spacing: -.025em; line-height: 1.08; margin: 0
 
 /* content slide: two columns */
 .cs { display: grid; grid-template-columns: var(--a, 45fr) var(--b, 55fr); gap: 3.2em; width: 100%; height: 100%; padding: 3em 4.5em 3.6em; }
-.c35 { --a: 35fr; --b: 65fr; } .c40 { --a: 40fr; --b: 60fr; } .c45 { --a: 45fr; --b: 55fr; }
-.c50 { --a: 50fr; --b: 50fr; } .c55 { --a: 55fr; --b: 45fr; } .c60 { --a: 60fr; --b: 40fr; }
-.txt { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* Splits lean toward the widget; the text column only needs room for a title and a few points. */
+.c35 { --a: 35fr; --b: 65fr; } .c40 { --a: 36fr; --b: 64fr; } .c45 { --a: 38fr; --b: 62fr; }
+.c50 { --a: 40fr; --b: 60fr; } .c55 { --a: 42fr; --b: 58fr; } .c60 { --a: 44fr; --b: 56fr; }
+/* Every other content slide puts the widget on the left, set by the script. */
+.cs.flip { grid-template-columns: var(--b, 55fr) var(--a, 45fr); }
+.cs.flip > .txt { order: 2; }
+.txt { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 0; }
 .txt h2 { font-size: 2.5em; margin-bottom: .7em; }
+.back, .foot, .src, .ph-tag { display: none !important; }
 .back { font-family: var(--f-mono); font-size: 1em; color: var(--muted); margin: 0 0 .6em; }
 .back::before { content: "\2190  "; color: var(--accent); }
 .pts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .7em; font-size: 1.25em; line-height: 1.38; color: var(--ink-2); }
 .pts li { padding-left: 1.1em; position: relative; }
 .pts li::before { content: ""; position: absolute; left: 0; top: .55em; width: .42em; height: .42em; border-radius: 50%; background: var(--accent); }
 .pts b { font-weight: 500; color: var(--ink); }
-.ex { margin-top: auto; padding-top: .8em; border-top: 1.5px solid var(--line); font-family: var(--f-mono); font-size: 1.05em; color: var(--muted); }
+.ex { margin-top: 1.6em; padding-top: .8em; border-top: 1.5px solid var(--line); font-family: var(--f-mono); font-size: 1.05em; color: var(--muted); }
 .ex b { font-weight: 400; color: var(--accent-ink); }
 
 /* recorded run or code */
@@ -1365,6 +1370,14 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
   var i = 0, showNotes = false;
 
   if (presenter) root.classList.add('presenter');
+
+  // Alternate which side the widget sits on, restarting after each part opener.
+  var side = 0;
+  slides.forEach(function (s) {
+    var cs = s.querySelector('.cs');
+    if (!cs) { side = 0; return; }
+    if (side++ % 2 === 1) cs.classList.add('flip');
+  });
 
   slides.forEach(function (s, n) {
     var part = s.getAttribute('data-part');
