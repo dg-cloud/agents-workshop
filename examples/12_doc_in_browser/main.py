@@ -58,12 +58,19 @@ class Trace(RunHooks):
         log.append(f"      {str(result)[:160]}")
 
 
+# One event loop for the whole server: the model client binds to the loop it first ran on, so a new
+# asyncio.run per question fails from the second question on with "Event loop is closed".
+loop = asyncio.new_event_loop()
+threading.Thread(target=loop.run_forever, daemon=True).start()
+
+
 def ask(text: str) -> None:
     global history
     busy.set()
     log.append(f"goal  {text}")
     try:
-        result = asyncio.run(Runner.run(agent, history + [{"role": "user", "content": text}], hooks=Trace(), max_turns=20))
+        run = Runner.run(agent, history + [{"role": "user", "content": text}], hooks=Trace(), max_turns=20)
+        result = asyncio.run_coroutine_threadsafe(run, loop).result()
         history = result.to_input_list()
         log.append(f"answer  {result.final_output}")
     except Exception as error:  # shown in the page rather than killing the server mid-demo
