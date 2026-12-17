@@ -1,4 +1,4 @@
-"""1.5's agent with its tools replaced by one MCP server: the same server VS Code and host/ use.
+"""1.6's agent with its tools replaced by one MCP server: the same server VS Code and host/ use.
 
 Building the agent starts nothing. MCPServerStdio only records how to start server.py; the child
 process runs while main.py holds `async with server`.
@@ -27,7 +27,7 @@ server = MCPServerStdio(
     client_session_timeout_seconds=30,
 )
 
-base = load("1.5").agent
+base = load("1.6").agent
 
 # The agent keeps its model and its rule about real data. Its own function tools go; it learns what
 # exists by asking the server, so a tool added to server.py reaches this agent, VS Code and Claude at once.

@@ -117,7 +117,7 @@ apps.add_html_resource(
 
 server = MCPServer(f"{bank.BANK} tools", instructions=f"Tools for the signed-in {bank.BANK} customer.", extensions=[apps])
 # The same plain functions the earlier examples gave the agent directly. MCP reads their names, type
-# hints and docstrings to write each tool's schema, the way function_tool did in 1.5.
+# hints and docstrings to write each tool's schema, the way function_tool did in 1.6.
 server.tool()(bank.get_accounts)
 server.tool()(bank.get_transactions)
 server.tool()(bank.open_dispute)

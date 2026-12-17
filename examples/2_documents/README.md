@@ -61,7 +61,7 @@ and moving the unusual-charges section to the top.
 |---|---|
 | The document, with a version number per section so the page flashes only what changed | `document.py:19`, `document.py:37` |
 | One tool per editing verb: read, write a section, replace text, rename, remove, move | `document.py:61` to `document.py:137` |
-| 1.5's agent cloned as Studio with those tools and how to edit with a reader | `agent.py:15` |
+| 1.6's agent cloned as Studio with those tools and how to edit with a reader | `agent.py:15` |
 | Page or one-shot run, chosen by whether there is a terminal | `main.py:28` |
 | A RunHooks subclass that records every tool call as an event | `backend/server.py:71` |
 | Tool calls run one at a time, so sections land in the order the model asked for | `backend/server.py:41` |

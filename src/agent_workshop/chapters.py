@@ -8,7 +8,7 @@ Every example folder starts with a number, and the numbers along the path make i
 
 An example builds on an earlier one by loading it and cloning its agent:
 
-    agent = load("1.4").agent.clone(tools=[...])
+    agent = load("1.6").agent.clone(tools=[...])
 
 Folder names start with a digit, so Python cannot import them by name; `load` imports the file by path.
 """
