@@ -206,7 +206,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
 </section>
 
 <!-- ============ TOKENS ============ -->
-<section class="slide" data-label="Next-token prediction" data-stop="Stop 0 · Foundations" data-speaker-notes="Pre-training vocabulary first. A language model is a function: give it a sequence of tokens, it returns a probability for every possible next token. Tokens are word pieces, about three quarters of a word on average. The runtime picks one token, appends it, and calls the function again. That repeat is inference. Temperature controls how often it picks a less likely token. The numbers here are illustrative, not from a real model. Two consequences to carry through the day: the model produces likely text, which is usually right and occasionally confidently wrong; and it has no way to look anything up on its own.">
+<section class="slide" data-label="Next-token prediction" data-stop="Stop 0 · Foundations" data-speaker-notes="A language model is a function: give it a sequence of tokens, it returns a probability for every possible next token. Tokens are word pieces, about three quarters of a word on average. The runtime picks one token, appends it, and calls the function again. That repeat is inference. Temperature controls how often it picks a less likely token. The numbers here are illustrative, not from a real model. Two consequences: the model produces likely text, which is usually right and occasionally confidently wrong; and it has no way to look anything up on its own.">
   <div class="pad">
     <p class="eyebrow">How a model works · 1 of 4</p>
     <h2>The model predicts one token at a time</h2>
@@ -438,7 +438,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
 </section>
 
 <!-- ============ STOP 2 ============ -->
-<section class="slide dark" data-label="Stop 2: Documents" data-stop="Stop 2 · Documents" data-runs="2" data-speaker-notes="Stop 2. Ask an assistant for a monthly report and you get a wall of text in the chat. Ask for one change and it regenerates the whole thing, and your edits are lost. The problem is where the work lives: in the transcript. Run 2 and open localhost 8765.">
+<section class="slide dark" data-label="Stop 2: Documents" data-stop="Stop 2 · Documents" data-runs="2" data-speaker-notes="Stop 2. Ask an assistant for a monthly report and you get a wall of text in the chat. Ask for one change and it regenerates the whole thing, and your edits are lost. The work lives in the transcript. Run 2 and open localhost 8765.">
   <div class="opener">
     <span class="num">02</span>
     <h2>What if it wrote the document with you?</h2>
@@ -584,7 +584,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
   </div>
 </section>
 
-<section class="slide" data-label="RAG" data-stop="Stop 4 · Knows you" data-runs="4.1" data-speaker-notes="Retrieval-augmented generation, in plain terms: look it up, then answer. In 4.1 retrieval is just another tool, search_policies, so the agent loop decides when to search. Passages come back with a title and a date; the prompt says the newest current bank document wins, forums are unverified, and every claim cites title and date. Run 4.1: it finds Card Terms v4 and works out March 3, 2027. search_policies is ten lines of keyword counting; the next slide shows what production uses.">
+<section class="slide" data-label="RAG" data-stop="Stop 4 · Knows you" data-runs="4.1" data-speaker-notes="Retrieval-augmented generation, in plain terms: look it up, then answer. In 4.1 retrieval is another tool, search_policies, so the agent loop decides when to search. Passages come back with a title and a date; the prompt says the newest current bank document wins, forums are unverified, and every claim cites title and date. Run 4.1: it finds Card Terms v4 and works out March 3, 2027. search_policies is ten lines of keyword counting; the next slide shows what production uses.">
   <div class="pad">
     <p class="eyebrow">Stop 4 · Retrieval</p>
     <h2>Look it up, then answer</h2>
@@ -623,7 +623,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
   </div>
 </section>
 
-<section class="slide" data-label="Memory" data-stop="Stop 4 · Knows you" data-runs="4.2" data-speaker-notes="Memory is the same trick pointed at the customer. Short-term memory is the message list: one conversation. Long-term memory is a store outside the model. In 4.2 a remember tool writes to SQLite, and the instructions are a function that reads the store at the start of every run, so saved facts are in the prompt before the model decides anything. A 'call recall first' tool is unreliable because smaller models skip it. Run 4.2: conversation two is a fresh run and still knows the house-deposit goal. Then the hard parts in a bank: stale facts, keeping one customer's memory out of another's prompt, letting the customer see and delete it, and prompt size.">
+<section class="slide" data-label="Memory" data-stop="Stop 4 · Knows you" data-runs="4.2" data-speaker-notes="Memory applies the same idea to the customer. Short-term memory is the message list: one conversation. Long-term memory is a store outside the model. In 4.2 a remember tool writes to SQLite, and the instructions are a function that reads the store at the start of every run, so saved facts are in the prompt before the model decides anything. A 'call recall first' tool is unreliable because smaller models skip it. Run 4.2: conversation two is a fresh run and still knows the house-deposit goal. Then the hard parts in a bank: stale facts, keeping one customer's memory out of another's prompt, letting the customer see and delete it, and prompt size.">
   <div class="pad">
     <p class="eyebrow">Stop 4 · Memory</p>
     <h2>Memory is a database the prompt reads</h2>
@@ -671,7 +671,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
 </section>
 
 <!-- ============ STOP 5 ============ -->
-<section class="slide dark" data-label="Stop 5: A team" data-stop="Stop 5 · A team" data-runs="5.1" data-speaker-notes="Stop 5. Keep adding tools and rules to one agent and it gets harder to steer: dispute rules sit next to fraud rules, and the model chooses from a long tool list every turn. Some steps would also be faster in parallel. And remember the report from stop 2: it got a total wrong, confidently.">
+<section class="slide dark" data-label="Stop 5: A team" data-stop="Stop 5 · A team" data-runs="5.1" data-speaker-notes="Stop 5. Keep adding tools and rules to one agent and it gets harder to steer: dispute rules sit next to fraud rules, and the model chooses from a long tool list every turn. Some steps would also be faster in parallel. The stop 2 report also got a total wrong.">
   <div class="opener">
     <span class="num">05</span>
     <h2>What if a team of agents handled it?</h2>
@@ -679,7 +679,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
   </div>
 </section>
 
-<section class="slide" data-label="Three team shapes" data-stop="Stop 5 · A team" data-runs="5.1|5.2" data-speaker-notes="Three shapes cover most multi-agent systems. A handoff passes control: the front desk transfers to a specialist, which answers the customer directly. In the SDK a handoff appears to the model as a tool named transfer_to_disputes, so routing is the same decision as calling a tool. Agents as tools keep a manager in charge: it calls specialists like functions and writes the final answer. Parallel fan-out runs independent agents at once with asyncio.gather and joins the results. Each specialist has a short prompt and only the tools its job needs. Run 5.1 for handoffs; 5.2 fans out one writer per section.">
+<section class="slide" data-label="Three team shapes" data-stop="Stop 5 · A team" data-runs="5.1|5.2" data-speaker-notes="The SDK supports three shapes. A handoff passes control: the front desk transfers to a specialist, which answers the customer directly. In the SDK a handoff appears to the model as a tool named transfer_to_disputes, so routing is the same decision as calling a tool. Agents as tools keep a manager in charge: it calls specialists like functions and writes the final answer. Parallel fan-out runs independent agents at once with asyncio.gather and joins the results. Each specialist has a short prompt and only the tools its job needs. Run 5.1 for handoffs; 5.2 fans out one writer per section.">
   <div class="pad">
     <p class="eyebrow">Stop 5 · Multi-agent</p>
     <h2>Three ways to split work between agents</h2>
@@ -704,7 +704,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
   </div>
 </section>
 
-<section class="slide" data-label="Check in code" data-stop="Stop 5 · A team" data-runs="5.2" data-speaker-notes="A hallucination is plausible text that is false. Models are good at prose and unreliable at adding up. Here is a real one from a recorded 5.2 run: the summary writer said 2,495.73; Python says 2,493.73. You cannot prompt this away reliably, because the model would be checking itself. So the Editor calls check_numbers, a plain Python function that recomputes November's totals in Decimal and lists every amount that disagrees. The Editor fixes each with replace_text. Anthropic calls this shape evaluator-optimizer; here the evaluator is code, so no wording can talk past it. Run 5.2, ask for the report with your writers and a number check, then open the check result chip.">
+<section class="slide" data-label="Check in code" data-stop="Stop 5 · A team" data-runs="5.2" data-speaker-notes="A hallucination is plausible text that is false. Models are good at prose and unreliable at adding up. Here is a real one from a recorded 5.2 run: the summary writer said 2,495.73; Python says 2,493.73. You cannot prompt this away reliably, because the model would be checking itself. So the Editor calls check_numbers, a plain Python function that recomputes November's totals in Decimal and lists every amount that disagrees. The Editor fixes each with replace_text. Anthropic calls this shape evaluator-optimizer; here the evaluator is code, so its result does not depend on how the model words things. Run 5.2, ask for the report with your writers and a number check, then open the check result chip.">
   <div class="pad">
     <p class="eyebrow">Stop 5 · Verification</p>
     <h2>Check the numbers in code</h2>
@@ -722,14 +722,14 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
       <div class="node hot" style="width:12em;">Editor fixes<small>replace_text ↺ check again</small></div>
     </div>
     <div class="defs">
-      <div><b>hallucination</b>Plausible, confident and false.</div>
+      <div><b>hallucination</b>Fluent text that is wrong.</div>
       <div><b>evaluator-optimizer</b>Generate, evaluate, fix, repeat.</div>
       <div><b>deterministic check</b>Code that gives the same verdict every time.</div>
     </div>
   </div>
 </section>
 
-<section class="slide" data-label="A2A" data-stop="Stop 5 · A team" data-runs="5.3" data-speaker-notes="Handoffs work inside one program. Between companies you cannot share prompts, tools or data. The agent-to-agent protocol, A2A, lets opaque agents talk: each publishes an agent card, a JSON description of its name, endpoint and skills, at a well-known URL. The client reads the card, then sends plain-language messages. In 5.3 the merchant's bank, Meridian, runs its own agent on port 8768. Before opening a dispute, our Disputes agent asks it whether Streamly already refunded. It did, reference RF-88213, so no dispute is filed. One line to remember: MCP connects an agent to tools; A2A connects an agent to another agent.">
+<section class="slide" data-label="A2A" data-stop="Stop 5 · A team" data-runs="5.3" data-speaker-notes="Handoffs work inside one program. Between companies you cannot share prompts, tools or data. The agent-to-agent protocol, A2A, lets opaque agents talk: each publishes an agent card, a JSON description of its name, endpoint and skills, at a well-known URL. The client reads the card, then sends plain-language messages. In 5.3 the merchant's bank, Meridian, runs its own agent on port 8768. Before opening a dispute, our Disputes agent asks it whether Streamly already refunded. It did, reference RF-88213, so no dispute is filed. MCP connects an agent to tools; A2A connects an agent to another agent.">
   <div class="pad">
     <p class="eyebrow">Stop 5 · A2A</p>
     <h2>A2A lets agents at different companies talk</h2>
@@ -761,7 +761,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
   </div>
 </section>
 
-<section class="slide" data-label="Agent to code" data-stop="Stop 6 · Agent API" data-runs="6" data-speaker-notes="The service logs which tools each answer used. When four questions use the same tools, it asks a second agent, the Hardener, to write a Python function, a question pattern and a route. Review checks that the code parses, uses only allowed imports and read-only bank calls, matches the questions, and reproduces the agent's earlier answers, including one held back. If it passes, matching questions go to the route. This moves a question left on the autonomy line from stop 1. In a recorded run, model answers took 1.2 to 1.8 seconds and the route 2 milliseconds. Outcomes vary: in five runs the code passed first try three times, second try once, and once it never passed and the question stayed with the model. Narrate whatever you get.">
+<section class="slide" data-label="Agent to code" data-stop="Stop 6 · Agent API" data-runs="6" data-speaker-notes="The service logs which tools each answer used. When four questions use the same tools, it asks a second agent, the Hardener, to write a Python function, a question pattern and a route. Review checks that the code parses, uses only allowed imports and read-only bank calls, matches the questions, and reproduces the agent's earlier answers, including one held back. If it passes, matching questions go to the route. This moves a question left on the autonomy line from stop 1. In a recorded run, model answers took 1.2 to 1.8 seconds and the route 2 milliseconds. Outcomes vary: in five runs the code passed first try three times, second try once, and once it never passed and the question stayed with the model. Describe the outcome you get.">
   <div class="pad">
     <p class="eyebrow">Stop 6 · Agent to code</p>
     <h2>Frequent questions become code</h2>
