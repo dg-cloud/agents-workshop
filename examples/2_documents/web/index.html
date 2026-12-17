@@ -3,81 +3,379 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistant</title>
+<title>Studio</title>
+<!-- marked turns the agent's Markdown into HTML, for the document and for chat answers. -->
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <style>
-  :root { --bg:#f7f7f5; --panel:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e4e4e0; --accent:#1f5eff; --code:#f1f1ee; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#141416; --panel:#1c1c1f; --ink:#ececee; --muted:#9a9aa2; --line:#2c2c31; --accent:#6f95ff; --code:#232327; } }
+  /* ---- colour tokens: every colour on the page comes from here, once for light and once for dark ---- */
+  :root {
+    --canvas: #eef0f3;   /* the grey desk the page sits on */
+    --paper: #ffffff;    /* the page itself */
+    --chrome: #f9fafb;   /* title bar and chat panel */
+    --ink: #1f2328;
+    --muted: #656d76;
+    --line: #dde1e6;
+    --accent: #1a73e8;
+    --accent-soft: #e8f0fe;
+    --flash: rgba(251, 188, 4, .38);
+    --bubble: #e8f0fe;
+    --chip: #f1f3f5;
+    --ok: #188038;
+    --error: #c5221f;
+    --shadow: 0 1px 3px rgba(60, 64, 67, .15), 0 4px 12px rgba(60, 64, 67, .12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --canvas: #1b1c1f; --paper: #26272b; --chrome: #202124; --ink: #e8eaed; --muted: #9aa0a6;
+      --line: #3c4043; --accent: #8ab4f8; --accent-soft: #263248; --flash: rgba(251, 188, 4, .22);
+      --bubble: #263248; --chip: #2d2e32; --ok: #81c995; --error: #f28b82;
+      --shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 4px 12px rgba(0, 0, 0, .35);
+    }
+  }
+
   * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); height:100vh; display:flex; flex-direction:column; }
-  header { padding:12px 20px; border-bottom:1px solid var(--line); font-weight:600; }
-  main { flex:1; display:grid; grid-template-columns:minmax(300px, 2fr) 3fr; min-height:0; }
-  @media (max-width: 800px) { main { grid-template-columns:1fr; } }
-  #left { display:flex; flex-direction:column; border-right:1px solid var(--line); min-height:0; }
-  #log { flex:1; overflow:auto; padding:16px 20px; font:13px/1.5 ui-monospace, monospace; white-space:pre-wrap; }
-  #log .goal { color:var(--accent); font-weight:600; margin-top:10px; }
-  #log .step { color:var(--accent); }
-  #log .out { color:var(--muted); }
-  #log .answer { color:var(--ink); margin-top:6px; }
-  form { display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--line); }
-  input { flex:1; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); font:inherit; }
-  button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
-  button:disabled { opacity:.5; cursor:wait; }
-  #doc { overflow:auto; padding:28px 40px; background:var(--panel); }
-  #doc h1 { margin-top:0; }
-  #doc table { border-collapse:collapse; width:100%; }
-  #doc th, #doc td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; }
-  #doc .empty { color:var(--muted); }
-  #doc section { animation: in .4s ease; }
-  @keyframes in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+         display: flex; flex-direction: column; }
+
+  /* ---- title bar ---- */
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--chrome);
+           border-bottom: 1px solid var(--line); min-width: 0; }
+  header .icon { width: 28px; height: 28px; border-radius: 6px; background: var(--accent); flex: none; position: relative; }
+  header .icon::after { content: ""; position: absolute; inset: 8px 8px; border-top: 2px solid #fff; border-bottom: 2px solid #fff; }
+  header .names { min-width: 0; flex: 1; }
+  header .doc-title { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .bank { color: var(--muted); font-size: 12px; }
+  .status { font-size: 12px; color: var(--muted); padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+  .status.busy { color: var(--accent); border-color: var(--accent); }
+
+  /* ---- layout: the document on the left, the chat on the right; stacked on narrow screens ---- */
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; }
+  #canvas { overflow: auto; padding: 32px 24px 64px; }
+  aside { display: flex; flex-direction: column; min-height: 0; background: var(--chrome); border-left: 1px solid var(--line); }
+
+  /* ---- the page: a letter-sized sheet, like a word processor ---- */
+  #page { max-width: 816px; min-height: 1056px; margin: 0 auto; background: var(--paper); box-shadow: var(--shadow);
+          padding: 72px 88px; font: 16px/1.65 Charter, "Iowan Old Style", Georgia, serif; }
+  #page h1 { font-size: 30px; line-height: 1.25; margin: 0 0 24px; font-weight: 700; }
+  #page h2 { font-size: 21px; margin: 0 0 8px; }
+  #page h3 { font-size: 17px; }
+  #page section { margin: 0 -12px 22px; padding: 6px 12px; border-radius: 6px; }
+  #page table { border-collapse: collapse; width: 100%; font: 14px/1.4 system-ui, sans-serif; margin: 8px 0; }
+  #page th, #page td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  #page th { color: var(--muted); font-weight: 600; }
+  #page .empty { color: var(--muted); font-style: italic; }
+  #page .writing { color: var(--muted); animation: pulse 1.4s ease-in-out infinite; }
+  #page ::selection { background: var(--accent-soft); }
+
+  /* A section or the title that just changed glows once, so the eye finds the edit. */
+  .flash { animation: flash 2.4s ease-out; }
+  @keyframes flash { from { background: var(--flash); } to { background: transparent; } }
+  @keyframes pulse { 50% { opacity: .45; } }
+
+  /* ---- "Ask about this": a small button that floats over selected text ---- */
+  #ask-about { position: fixed; z-index: 10; display: none; padding: 6px 12px; border: 0; border-radius: 999px;
+               background: var(--ink); color: var(--paper); font: 600 13px/1 system-ui, sans-serif; cursor: pointer; box-shadow: var(--shadow); }
+
+  /* ---- the chat ---- */
+  #messages { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .hello { color: var(--muted); margin: auto 0; text-align: center; }
+  .hello button { display: block; width: 100%; margin-top: 8px; padding: 10px 12px; text-align: left; border: 1px solid var(--line);
+                  border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
+  .hello button:hover { border-color: var(--accent); }
+  .user { align-self: flex-end; max-width: 85%; background: var(--bubble); padding: 8px 12px; border-radius: 16px 16px 4px 16px;
+          white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 8px; }
+  .user blockquote, .quote-text { margin: 0 0 6px; padding-left: 8px; border-left: 3px solid var(--accent); color: var(--muted); font-size: 13px; }
+  .answer { line-height: 1.55; overflow-wrap: anywhere; }
+  .answer p { margin: 0 0 8px; }
+  .who { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+  .error { color: var(--error); border: 1px solid var(--error); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
+
+  /* Each tool call is a chip: who did it, which tool, on what. Open it to see what the tool returned. */
+  details.step { align-self: flex-start; max-width: 100%; background: var(--chip); border-radius: 8px; font-size: 12.5px; }
+  details.step summary { cursor: pointer; padding: 4px 10px; list-style: none; display: flex; gap: 6px; align-items: center; min-width: 0; }
+  details.step summary::-webkit-details-marker { display: none; }
+  details.step summary .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  details.step .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; animation: pulse 1s infinite; }
+  details.step.done .dot { background: var(--ok); animation: none; }
+  details.step pre { margin: 0; padding: 6px 10px 8px; max-height: 220px; overflow: auto; white-space: pre-wrap;
+                     font: 12px/1.45 ui-monospace, Menlo, monospace; color: var(--muted); border-top: 1px solid var(--line); }
+
+  /* Three dots while the agent works. */
+  #typing { display: none; gap: 4px; padding: 6px 2px; }
+  #typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: pulse 1s infinite; }
+  #typing span:nth-child(2) { animation-delay: .15s; } #typing span:nth-child(3) { animation-delay: .3s; }
+
+  /* ---- the composer ---- */
+  form { padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+  #quote { display: none; align-items: flex-start; gap: 8px; margin-bottom: 8px; padding: 6px 8px; border-radius: 8px; background: var(--accent-soft); font-size: 13px; }
+  #quote .quote-text { flex: 1; margin: 0; max-height: 4.5em; overflow: hidden; }
+  #quote button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; }
+  .box { display: flex; gap: 8px; align-items: flex-end; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .box:focus-within { border-color: var(--accent); }
+  textarea { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; max-height: 140px; }
+  #send { border: 0; border-radius: 8px; padding: 7px 14px; background: var(--accent); color: var(--paper); font: 600 13px system-ui, sans-serif; cursor: pointer; }
+  #send:disabled, textarea:disabled { opacity: .5; cursor: wait; }
+
+  /* ---- narrow screens: the chat moves under the page and the page loses its wide margins ---- */
+  @media (max-width: 900px) {
+    body { display: block; height: auto; }
+    main { display: block; }
+    #canvas { padding: 12px; overflow: visible; }
+    #page { min-height: 0; padding: 28px 20px; }
+    #page table { display: block; overflow-x: auto; }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+    #messages { max-height: none; overflow: visible; }
+    form { position: sticky; bottom: 0; background: var(--chrome); }
+    header .status { display: none; }
+  }
 </style>
 </head>
 <body>
-<header id="bank">Assistant</header>
-<main>
-  <div id="left">
-    <div id="log"></div>
-    <form id="ask"><input id="text" placeholder="Build my November spending report" autocomplete="off"><button id="go">Ask</button></form>
+<header>
+  <div class="icon" aria-hidden="true"></div>
+  <div class="names">
+    <div class="doc-title" id="doc-title">Untitled document</div>
+    <div class="bank" id="bank">Studio</div>
   </div>
-  <div id="doc"><p class="empty">The document appears here as the agent writes it.</p></div>
+  <div class="status" id="status">Ready</div>
+</header>
+
+<main>
+  <div id="canvas">
+    <article id="page">
+      <h1 id="title" hidden></h1>
+      <div id="sections"><p class="empty">The document appears here as the agent writes it.</p></div>
+    </article>
+  </div>
+
+  <aside>
+    <div id="messages" aria-live="polite">
+      <div class="hello" id="hello">
+        Ask for a document, then ask for changes. Select text in the page to ask about it.
+        <button type="button">Build my November spending report</button>
+        <button type="button">Move the section about unusual charges to the top and cut the summary to two sentences</button>
+      </div>
+      <div id="typing" aria-label="The agent is working"><span></span><span></span><span></span></div>
+    </div>
+    <form id="composer">
+      <div id="quote"><p class="quote-text" id="quote-text"></p><button type="button" id="unquote" aria-label="Remove the quote">×</button></div>
+      <div class="box">
+        <textarea id="text" rows="1" placeholder="Ask for a report or an edit" autocomplete="off"></textarea>
+        <button id="send">Send</button>
+      </div>
+    </form>
+  </aside>
 </main>
+
+<button id="ask-about" type="button">Ask about this</button>
+
 <script>
-  const $ = id => document.getElementById(id);
-  let shown = "";
-  $("ask").onsubmit = async e => {
-    e.preventDefault();
-    const text = $("text").value.trim() || $("text").placeholder;
-    $("text").value = "";
-    await fetch("/chat", { method: "POST", body: JSON.stringify({ text }) });
-  };
-  function line(text) {
-    const kind = text.startsWith("goal") ? "goal" : text.startsWith("step") ? "step" : text.startsWith("answer") ? "answer" : "out";
-    const div = document.createElement("div");
-    div.className = kind;
-    div.textContent = text;
-    return div;
+const $ = id => document.getElementById(id);
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const PLACEHOLDER = "*Writing…*";  // what 5.2's editor puts in a section before its writer starts
+
+// ---- the document ---------------------------------------------------------------------------------
+// The page keeps one element per section, keyed by the section's id, and replaces an element only when
+// the server's version number for it went up. Untouched sections stay as they are, so a text selection
+// survives the 400ms polling and only the changed part flashes.
+
+const shown = new Map();   // section id -> { version, node }
+let titleVersion = null;   // null until the first poll, so the first drawing does not flash
+
+function flash(node) {
+  node.classList.remove("flash");
+  void node.offsetWidth;  // restarts the animation if the same section changes twice in a row
+  node.classList.add("flash");
+}
+
+function sectionNode(s) {
+  const node = document.createElement("section");
+  node.dataset.heading = s.heading;
+  const body = s.markdown.trim() === PLACEHOLDER
+    ? `<p class="writing">Writing…</p>`
+    : marked.parse(s.markdown);  // the agent's Markdown; the heading is text and is escaped
+  node.innerHTML = `<h2>${escapeHtml(s.heading)}</h2>${body}`;
+  return node;
+}
+
+function drawDocument(doc) {
+  const first = titleVersion === null;
+  if (doc.title_version !== titleVersion) {
+    $("title").textContent = doc.title;
+    $("title").hidden = !doc.title;
+    $("doc-title").textContent = doc.title || "Untitled document";
+    if (!first && doc.title) flash($("title"));
+    titleVersion = doc.title_version;
   }
-  async function poll() {
-    try {
-      const s = await (await fetch("/state")).json();
-      $("bank").textContent = s.bank + " assistant";
-      document.title = s.bank + " assistant";
-      $("go").disabled = s.busy;
-      const log = $("log");
-      if (log.children.length !== s.log.length) {
-        log.replaceChildren(...s.log.map(line));
-        log.scrollTop = log.scrollHeight;
-      }
-      const key = JSON.stringify(s.doc);
-      if (key !== shown && (s.doc.title || s.doc.sections.length)) {
-        shown = key;
-        $("doc").innerHTML = (s.doc.title ? `<h1>${s.doc.title}</h1>` : "") +
-          s.doc.sections.map(x => `<section><h2>${x.heading}</h2>${marked.parse(x.markdown)}</section>`).join("");
-      }
-    } catch (_) {}
-    setTimeout(poll, 400);
+
+  const list = $("sections");
+  if (!doc.sections.length) {
+    if (shown.size || !list.querySelector(".empty")) {
+      shown.clear();
+      list.innerHTML = `<p class="empty">The document appears here as the agent writes it.</p>`;
+    }
+    return;
   }
-  poll();
+  list.querySelector(".empty")?.remove();
+
+  const ids = new Set(doc.sections.map(s => s.id));
+  for (const [id, entry] of shown) {          // sections the agent removed
+    if (!ids.has(id)) { entry.node.remove(); shown.delete(id); }
+  }
+  doc.sections.forEach((s, index) => {
+    let entry = shown.get(s.id);
+    if (!entry || entry.version !== s.version) {     // new or changed: draw it again
+      const node = sectionNode(s);
+      if (entry) entry.node.replaceWith(node); else list.append(node);
+      entry = { version: s.version, node };
+      shown.set(s.id, entry);
+      if (!first) flash(node);
+    }
+    if (list.children[index] !== entry.node) {       // moved: put it in its place (moves bump the version too)
+      list.insertBefore(entry.node, list.children[index] || null);
+    }
+  });
+}
+
+// ---- the chat -------------------------------------------------------------------------------------
+// Events arrive in order and never change, so the chat only appends the ones it has not drawn yet.
+// A tool result finds its chip by the tool call's id: parallel writers interleave their events.
+
+let drawnEvents = 0;
+const chips = new Map();  // tool call id -> <details> chip
+
+function nearBottom(el) { return el.scrollHeight - el.scrollTop - el.clientHeight < 80; }
+
+function drawEvent(e) {
+  const list = $("messages");
+  let node;
+  if (e.kind === "user") {
+    node = document.createElement("div");
+    node.className = "user";
+    if (e.selection && e.selection.text) {
+      const quote = document.createElement("blockquote");
+      quote.textContent = e.selection.text;   // textContent: whatever the reader typed or selected stays text
+      node.append(quote);
+    }
+    node.append(document.createTextNode(e.text));
+  } else if (e.kind === "step") {
+    node = document.createElement("details");
+    node.className = "step";
+    node.innerHTML = `<summary><span class="dot"></span><span class="label"><b>${escapeHtml(e.agent)}</b> · ${escapeHtml(e.text)}</span></summary><pre>running…</pre>`;
+    if (e.call) chips.set(e.call, node); else node.classList.add("done");
+  } else if (e.kind === "result") {
+    const chip = chips.get(e.call);
+    if (chip) { chip.querySelector("pre").textContent = e.text; chip.classList.add("done"); }
+    return;
+  } else if (e.kind === "answer") {
+    node = document.createElement("div");
+    node.className = "answer";
+    node.innerHTML = `<div class="who">${escapeHtml(e.agent)}</div>${marked.parse(e.text)}`;
+  } else {
+    node = document.createElement("div");
+    node.className = "error";
+    node.textContent = e.text;
+  }
+  list.insertBefore(node, $("typing"));  // the typing dots always stay last
+}
+
+function drawChat(events, busy) {
+  const list = $("messages");
+  const stick = nearBottom(list) || document.activeElement === $("text");
+  if (events.length) $("hello").style.display = "none";
+  for (; drawnEvents < events.length; drawnEvents++) drawEvent(events[drawnEvents]);
+  $("typing").style.display = busy ? "flex" : "none";
+  $("text").disabled = $("send").disabled = busy;
+  $("status").textContent = busy ? "Agent editing…" : "All changes shown";
+  $("status").classList.toggle("busy", busy);
+  if (stick) list.scrollTop = list.scrollHeight;
+}
+
+// ---- asking ---------------------------------------------------------------------------------------
+
+let selection = null;  // { section, text } attached to the next message
+
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  const body = { text, selection };
+  $("text").value = "";
+  setQuote(null);
+  $("text").disabled = $("send").disabled = true;  // the next poll confirms the agent is busy
+  await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+$("composer").onsubmit = e => { e.preventDefault(); send($("text").value); };
+$("text").addEventListener("keydown", e => {   // Enter sends, Shift+Enter adds a line
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("text").value); }
+});
+$("text").addEventListener("input", () => {    // the box grows with the text, up to its max height
+  $("text").style.height = "auto";
+  $("text").style.height = $("text").scrollHeight + "px";
+});
+document.querySelectorAll(".hello button").forEach(b => b.onclick = () => send(b.textContent));
+
+// ---- selecting text in the document ----------------------------------------------------------------
+// Selecting text shows "Ask about this". Clicking it puts a quote above the input; the next message
+// carries the quote and the heading of the section it came from, so "make this shorter" has a target.
+
+function setQuote(value) {
+  selection = value;
+  $("quote").style.display = value ? "flex" : "none";
+  $("quote-text").textContent = value ? value.text : "";
+}
+$("unquote").onclick = () => setQuote(null);
+
+function currentSelection() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const text = sel.toString().trim();
+  const range = sel.getRangeAt(0);
+  const page = $("page");
+  if (!text || !page.contains(range.commonAncestorContainer)) return null;
+  const start = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+  const section = start.closest("section");
+  return { range, text, section: section ? section.dataset.heading : "Title" };
+}
+
+function placeAskButton() {
+  const found = currentSelection();
+  const button = $("ask-about");
+  if (!found) { button.style.display = "none"; return; }
+  const box = found.range.getBoundingClientRect();
+  button.style.display = "block";
+  const top = box.top > 48 ? box.top - 40 : box.bottom + 8;
+  button.style.top = `${top}px`;
+  button.style.left = `${Math.min(Math.max(8, box.left + box.width / 2 - 60), window.innerWidth - 140)}px`;
+}
+
+document.addEventListener("selectionchange", placeAskButton);
+$("canvas").addEventListener("scroll", () => $("ask-about").style.display = "none");
+$("ask-about").addEventListener("mousedown", e => e.preventDefault());  // keeps the selection while clicking
+$("ask-about").onclick = () => {
+  const found = currentSelection();
+  if (!found) return;
+  setQuote({ section: found.section, text: found.text });
+  window.getSelection().removeAllRanges();
+  $("ask-about").style.display = "none";
+  $("text").focus();
+};
+
+// ---- polling --------------------------------------------------------------------------------------
+// The server holds the state; the page asks for it every 400ms and draws what changed.
+
+async function poll() {
+  try {
+    const state = await (await fetch("/state", { cache: "no-store" })).json();
+    $("bank").textContent = `${state.bank} studio`;
+    document.title = `${state.doc.title || "Studio"} · ${state.bank}`;
+    drawDocument(state.doc);
+    drawChat(state.events, state.busy);
+  } catch (_) { /* server restarting: try again on the next tick */ }
+  setTimeout(poll, 400);
+}
+poll();
 </script>
 </body>
 </html>
