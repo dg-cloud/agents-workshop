@@ -128,6 +128,16 @@ table.t th { font-family: var(--f-mono); font-weight: 400; color: var(--muted); 
 table.t td.n { font-family: var(--f-mono); white-space: nowrap; }
 .bad { color: var(--bad); } .good { color: var(--ok); }
 
+/* emphasis: each widget lights one thing and dims the rest */
+.dim { opacity: .45; }
+.msg.dim { box-shadow: none; }
+.hl { color: var(--accent-ink); font-weight: 500; }
+.more { font-family: var(--f-mono); color: var(--muted); }
+.code { font-family: var(--f-mono); white-space: pre; margin: 0; line-height: 1.4; }
+.panel .dim { color: var(--code-dim); opacity: .75; }
+.panel .hl { color: var(--code-fg); background: rgba(224,108,67,.22); border-radius: .2em; font-weight: 400; }
+.panel .more { color: var(--code-dim); }
+
 /* part opener */
 .opener { padding: 4em 6em 5em; display: flex; flex-direction: column; justify-content: center; width: 100%; }
 .opener .num { font-family: var(--f-mono); font-size: 7em; line-height: .8; color: var(--accent); }
@@ -311,8 +321,8 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
         </div>
         <div class="vstack" style="gap:.5em;">
           <span class="badge">call 2</span>
-          <div class="msg sys"><span class="r">system</span>You are the Harbor Bank assistant…</div>
-          <div class="msg usr"><span class="r">user</span>What did I spend on travel?</div>
+          <div class="msg sys dim"><span class="r">system</span>You are the Harbor Bank assistant…</div>
+          <div class="msg usr dim"><span class="r">user</span>What did I spend on travel?</div>
           <div class="msg asst new"><span class="r">assistant</span>I can't see your account…</div>
           <div class="msg usr new"><span class="r">user</span>And in October?</div>
         </div>
@@ -372,7 +382,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
     <div class="stage">
       <div class="wc chat">
         <div class="bub u">What did I spend on travel last month?</div>
-        <div class="bub a">I don’t have access to your private account information or transaction history. To find out how much you spent on travel last month, please log into your Harbor Bank online banking or mobile app […]</div>
+        <div class="bub a"><span class="hl">I don’t have access to your private account information</span> or transaction history. […]</div>
       </div>
       <span class="wl"></span>
       <span class="wd">no data in the context</span>
@@ -435,12 +445,12 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
   get_transactions(travel, November)
 
 <span class="k">2 your code returns</span>
+<span class="dim">  Nov 3  Casa Alfama Hotel   $451.20
   Nov 3  Casa Alfama Hotel   $451.20
-  Nov 3  Casa Alfama Hotel   $451.20
-  Nov 7  SkyBridge Airlines   $95.00
+  Nov 7  SkyBridge Airlines   $95.00</span>
 
 <span class="k">3 model answers</span>
-  You spent $997.40 on travel.</pre>
+  You spent <span class="hl">$997.40</span> on travel.</pre>
     </div>
   </div>
 </section>
@@ -459,10 +469,16 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
     </div>
     <div class="ph">
       <div class="ph-tag"><b>Message list</b>after call 1 · examples/1_ask/2_one_tool_call/main.py:56</div>
-      <div class="msg sys"><span class="r">system</span>You are the Harbor Bank assistant… Today is 2026-12-16.</div>
-      <div class="msg usr"><span class="r">user</span>What did I spend on travel last month?</div>
-      <div class="msg asst new"><span class="r">assistant</span><span class="mono">tool_calls: [{"id": "call_…", "function": {"name": "get_transactions", "arguments": "{\"since\": \"2026-11-01\", \"until\": \"2026-11-30\", \"category\": \"travel\"}"}}]</span></div>
-      <div class="msg tool new"><span class="r">tool</span><span class="mono">tool_call_id: "call_…"<br>T-5012  2026-11-03  Casa Alfama Hotel, Lisbon  -451.20 USD<br>T-5013  2026-11-03  Casa Alfama Hotel, Lisbon  -451.20 USD<br>T-5018  2026-11-07  SkyBridge Airlines  -95.00 USD</span></div>
+      <div class="msg sys dim"><span class="r">system</span>You are the Harbor Bank assistant…</div>
+      <div class="msg usr dim"><span class="r">user</span>What did I spend on travel last month?</div>
+      <div class="msg asst new"><span class="r">assistant</span><pre class="code">tool call  <span class="hl">id call_…</span>
+get_transactions
+  since     "2026-11-01"
+  until     "2026-11-30"
+  category  "travel"</pre></div>
+      <div class="msg tool new"><span class="r">tool</span><pre class="code"><span class="hl">tool_call_id call_…</span>
+T-5012  Casa Alfama Hotel  -451.20
+<span class="more">… 2 more rows</span></pre></div>
       <div class="msg asst"><span class="r">assistant</span>Last month, you spent a total of $997.40 on travel.</div>
     </div>
   </div>
@@ -485,18 +501,26 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
       <div class="ph-tag"><b>Code</b>examples/1_ask/3_agent_loop/main.py:49-66</div>
 <pre class="panel"><span class="k">def</span> agent_turn(messages: list, max_steps: int = 5) -> None:
     <span class="k">for</span> step <span class="k">in</span> range(1, max_steps + 1):
-        response = llm.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS)
+        response = llm.chat.completions.create(
+            model=MODEL,
+            messages=messages,
+            tools=TOOLS,
+        )
         message = response.choices[0].message
-        messages.append(message)
-        <span class="k">if not</span> message.tool_calls:
-            print(<span class="s">"ANSWER:"</span>, message.content)
-            <span class="k">return</span>
+        <span class="hl">messages.append(message)</span>
+        <span class="hl">if not message.tool_calls:</span>
+<span class="dim">            print("ANSWER:", message.content)</span>
+            <span class="hl">return</span>
         <span class="k">for</span> call <span class="k">in</span> message.tool_calls:
             args = json.loads(call.function.arguments)
-            print(f<span class="s">"STEP {step}: model calls {call.function.name}({args})"</span>)
+<span class="dim">            print(f"STEP {step}: …")</span>
             output = bank.get_transactions(**args)
-            messages.append({<span class="s">"role"</span>: <span class="s">"tool"</span>, <span class="s">"tool_call_id"</span>: call.id, <span class="s">"content"</span>: output})
-    print(<span class="s">"Stopped: hit the step limit."</span>)</pre>
+            <span class="hl">messages.append({</span>
+                <span class="hl">"role": "tool",</span>
+                <span class="hl">"tool_call_id": call.id,</span>
+                <span class="hl">"content": output,</span>
+            <span class="hl">})</span>
+<span class="dim">    print("Stopped: hit the step limit.")</span></pre>
     </div>
   </div>
 </section>
@@ -703,7 +727,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
         </div>
       </div>
       <span class="wl"></span>
-      <div style="display:flex;gap:.5em;flex-wrap:wrap;justify-content:center;"><span class="tc">read_document</span><span class="tc">write_section</span><span class="tc">move_section</span><span class="tc">replace_text</span></div>
+      <div style="display:flex;gap:.5em;flex-wrap:wrap;justify-content:center;align-items:center;"><span class="tc">read_document</span><span class="more">first, then</span><span class="badge dim">write_section</span><span class="badge dim">move_section</span><span class="badge dim">replace_text</span></div>
       <div class="src">2 · gpt-4.1 · examples/2_documents/README.md</div>
     </div>
   </div>
@@ -808,12 +832,12 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
       <span class="wl"></span>
       <div class="wc" style="max-width:30em;">
         <div class="wrow"><span class="tc">show_spending</span><span class="grow"></span><span class="badge">ui://bank/spending.html</span></div>
-        <div class="wrow"><span class="tc">get_accounts</span></div>
-        <div class="wrow"><span class="tc">get_transactions</span></div>
-        <div class="wrow"><span class="tc">open_dispute</span></div>
+        <div class="wrow dim"><span class="mono">get_accounts</span></div>
+        <div class="wrow dim"><span class="mono">get_transactions</span></div>
+        <div class="wrow dim"><span class="mono">open_dispute</span></div>
       </div>
       <span class="wl"></span>
-      <div class="wc" style="max-width:30em;"><div class="wrow" style="border:0;"><span class="stepn">1</span><span class="mono grow">show_spending({"month":"2026-11"})</span></div><div class="wrow"><span class="grow">total</span><span class="mono good">$2,493.73</span></div></div>
+      <div class="wc" style="max-width:30em;"><div class="wrow" style="border:0;"><span class="stepn">1</span><span class="mono grow">show_spending(month="2026-11")</span></div><div class="wrow dim"><span class="grow">total</span><span class="mono">$2,493.73</span></div></div>
       <div class="src">3 · gpt-4.1 · examples/3_mcp_apps/README.md</div>
     </div>
   </div>
@@ -962,11 +986,11 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
       <div class="ex"><b>Example 4.2</b> · uv run workshop run 4.2</div>
     </div>
     <div class="stage">
-      <div class="wc chat"><div class="who">conversation 1</div><div class="bub u">I'm saving for a house deposit: $40,000 by December 2027.</div><span class="tc">remember</span></div>
+      <div class="wc chat"><div class="who">conversation 1</div><div class="bub u dim">I'm saving for a house deposit: $40,000 by December 2027.</div><span class="tc" style="align-self:flex-start;">remember</span></div>
       <span class="wl"></span>
-      <div class="wc"><div class="who">SQLite · memory</div><div class="wrow"><span class="mono grow">savings_goal_house_deposit</span><span class="mono">$40,000 by December 2027</span></div></div>
+      <div class="wc"><div class="who">SQLite · memory</div><div class="wrow"><span class="mono grow hl">savings_goal_house_deposit</span><span class="mono dim">$40,000 by December 2027</span></div></div>
       <span class="wl"></span>
-      <div class="wc"><div class="who">conversation 2 · new run · system prompt</div><div class="msg sys" style="margin-top:.4em;"><span class="r">system</span>…What you know about this customer: savings_goal_house_deposit</div></div>
+      <div class="wc"><div class="who">conversation 2 · new run · system prompt</div><div class="msg sys" style="margin-top:.4em;"><span class="r">system</span><span><span class="dim">… What you know about this customer:</span> <span class="hl">savings_goal_house_deposit</span></span></div></div>
       <div class="src">examples/4_knows_you/2_remembers_goals/main.py:45</div>
     </div>
   </div>
@@ -1033,13 +1057,11 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
       <span class="wl"></span>
       <div class="hstack">
         <div class="vstack"><span class="tc">transfer_to_disputes</span><span class="wl"></span>
-          <div class="wc"><div class="h">Disputes</div><div class="sub">duplicates, wrong amounts, cancelled subscriptions</div>
-            <div style="display:flex;gap:.4em;flex-wrap:wrap;margin-top:.5em;"><span class="badge dim">search_policies</span><span class="badge dim">open_dispute</span></div>
-            <div style="margin-top:.5em;"><span class="badge ok">D-7001 opened for T-5013</span></div></div></div>
+          <div class="wc"><div class="h">Disputes</div><div class="sub">duplicates, wrong amounts, …</div>
+            <div style="margin-top:.5em;" class="dim"><span class="badge ok">D-7001 opened</span></div></div></div>
         <div class="vstack"><span class="tc">transfer_to_fraud</span><span class="wl"></span>
-          <div class="wc"><div class="h">Fraud</div><div class="sub">charges not recognised, lost or stolen card</div>
-            <div style="display:flex;gap:.4em;flex-wrap:wrap;margin-top:.5em;"><span class="badge dim">get_accounts</span><span class="badge dim">freeze_card</span></div>
-            <div style="margin-top:.5em;"><span class="badge ok">CARD-1001-PRM frozen</span></div></div></div>
+          <div class="wc"><div class="h">Fraud</div><div class="sub">charges not recognised, …</div>
+            <div style="margin-top:.5em;" class="dim"><span class="badge ok">card frozen</span></div></div></div>
       </div>
       <div class="src">5.1 · gpt-4.1 · examples/5_team/1_handoffs/README.md</div>
     </div>
@@ -1091,21 +1113,18 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
     </div>
     <div class="ph">
       <div class="ph-tag"><b>Recorded run</b>5.2 · gpt-4.1 · examples/5_team/2_parallel_writers/README.md</div>
-<pre class="panel">    <span class="k">step</span>  Editor · draft_sections Summary, Account Balances, Spending by Category, Top Transactions, Notes
-          wrote 5 sections
-    <span class="k">step</span>  Writer: Top Transactions · get_transactions 2026-11-01
-    <span class="k">step</span>  Writer: Account Balances · get_transactions bills
-    <span class="k">step</span>  Writer: Notes · get_transactions 2026-11-01
-    <span class="k">step</span>  Writer: Summary · get_transactions 2026-11-01
-    <span class="k">step</span>  Writer: Spending by Category · get_transactions groceries
-...
-    <span class="k">step</span>  Editor · check_numbers
-...
-            total spending: $2,493.73
-          Mismatches:
-          - Summary: says <span class="r">$2,495.73</span> in 'In November 2026, total spending [...]'; total spending is <span class="g">$2,493.73</span>
-    <span class="k">step</span>  Editor · replace_text Summary
-          changed text in 'Summary'</pre>
+<pre class="panel" style="font-size:1.15em;line-height:1.55;"><span class="k">step</span>  Editor · draft_sections
+<span class="dim">      wrote 5 sections</span>
+<span class="more">…     5 Writer steps, run at the same time</span>
+
+<span class="k">step</span>  Editor · check_numbers
+<span class="dim">      total spending: $2,493.73</span>
+      Mismatches:
+      <span class="hl">- Summary: says <span class="r">$2,495.73</span></span>
+      <span class="hl">  total spending is <span class="g">$2,493.73</span></span>
+
+<span class="k">step</span>  Editor · replace_text Summary
+<span class="dim">      changed text in 'Summary'</span></pre>
     </div>
   </div>
 </section>
@@ -1126,13 +1145,12 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
     <div class="stage">
       <div class="wc">
         <div class="wrow"><span class="h grow">Meridian Merchant Services</span><span class="badge">agent card</span></div>
-        <div class="wrow"><span class="sub">Answers card-issuing banks: has this merchant already refunded this charge?</span></div>
-        <div class="wrow"><span class="mono grow">/.well-known/agent-card.json</span></div>
+        <div class="wrow"><span class="mono grow sub">/.well-known/agent-card.json</span></div>
       </div>
       <span class="wl"></span>
       <div class="wc chat">
-        <div class="bub u"><span class="who">Disputes →</span> Has Streamly already issued a refund for a $15.99 charge made on December 9, 2026?</div>
-        <div class="bub a"><span class="who">← reply</span> Yes, Streamly has already issued a refund for the $15.99 charge. The refund was issued on December 12, 2026, with reference RF-88213 […]</div>
+        <div class="bub u dim"><span class="who">Disputes →</span> Has Streamly already refunded the $15.99 charge?</div>
+        <div class="bub a"><span class="who">← reply</span> Yes, Streamly has already issued a refund […] with reference <span class="hl">RF-88213</span></div>
       </div>
       <span class="wl"></span>
       <span class="badge ok">no open disputes</span>
@@ -1166,20 +1184,19 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
     </div>
     <div class="ph">
       <div class="ph-tag"><b>Recorded run</b>6 · gpt-4.1 · examples/6_agent_api/README.md</div>
-<pre class="panel"><span class="k">POST /ask</span>  How much did I spend on dining in November?
-   <span class="k">answer</span>  You spent a total of $216.00 on dining in November.  [model, 1.79s]
-...
-  <span class="k">service</span>  4 questions answered with the same tools ('get_transactions',): asking the Hardener
- <span class="k">hardener</span>  attempt 1: route GET /spending?category=&amp;month=
-   <span class="k">review</span>  <span class="r">FAIL</span>    {'category': 'dining', 'month': 'November'} -> 134.60  (agent said [216.0])
- <span class="k">hardener</span>  attempt 2: route GET /spending?category=&amp;month=
-   <span class="k">review</span>  <span class="g">pass</span>    {'category': 'dining', 'month': 'December'} -> 72.30  (held out)
-   <span class="k">review</span>  <span class="g">pass</span>  reproduces the agent's earlier answers
+<pre class="panel" style="font-size:1.1em;line-height:1.5;"><span class="k">POST /ask</span>  dining in November?
+<span class="dim">   answer  $216.00</span>  [model, 1.79s]
+<span class="more">…  3 more questions with the same tools</span>
 
-<span class="k">POST /ask</span>  How much did I spend on groceries in December?
-   <span class="k">answer</span>  You spent a total of $133.07 on Groceries in December 2026.  [GET /spending, 2.2ms, no model call]
-<span class="k">POST /ask</span>  Can I still dispute the duplicate Lisbon hotel charge?
-   <span class="k">answer</span>  Yes, you can still dispute the duplicate Lisbon hotel charge [...]  [model, 1.40s]</pre>
+<span class="k">hardener</span>  attempt 1: GET /spending?category=&amp;month=
+<span class="dim">  review</span>  <span class="r">FAIL</span>  dining, November -> 134.60 (agent said 216.0)
+<span class="k">hardener</span>  attempt 2
+<span class="dim">  review</span>  <span class="g">pass</span>  dining, December -> 72.30 (held out)
+
+<span class="k">POST /ask</span>  groceries in December?
+<span class="dim">   answer  $133.07</span>  <span class="hl">[GET /spending, 2.2ms, no model call]</span>
+<span class="k">POST /ask</span>  dispute the duplicate hotel charge?
+<span class="dim">   answer  Yes, you can still dispute …</span>  [model, 1.40s]</pre>
     </div>
   </div>
 </section>
@@ -1238,7 +1255,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
       <span class="wl"></span>
       <div class="wc">
         <div class="wrow"><span class="tc">freeze_card</span><span class="grow"></span><span class="mono">CARD-1001-PRM</span></div>
-        <div class="wrow"><span class="sub grow">Large electronics purchase … inconsistent with prior transaction history.</span></div>
+        <div class="wrow dim"><span class="sub grow">Large electronics purchase … inconsistent with prior transaction history.</span></div>
         <div class="wrow" style="justify-content:flex-end;gap:.6em;"><span class="badge dim">Reject</span><span class="badge ok">Approve</span></div>
       </div>
       <span class="wl"></span>
@@ -1262,7 +1279,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
       <div class="ex"><b>Example h2</b> · uv run workshop run h2</div>
     </div>
     <div class="stage">
-      <div class="wc"><div class="wrow"><span class="h grow">input guardrail</span><span class="badge bad">refused</span></div><div class="sub">What did customer C-1002 spend on shopping?</div><div class="mono sub">names another customer: C-1002</div></div>
+      <div class="wc"><div class="wrow"><span class="h grow">input guardrail</span><span class="badge bad">refused</span></div><div class="sub dim">What did customer C-1002 spend on shopping?</div><div class="mono">names another customer: <span class="hl">C-1002</span></div></div>
       <span class="wl"></span>
       <span class="wd">agent · tools</span>
       <span class="wl"></span>
