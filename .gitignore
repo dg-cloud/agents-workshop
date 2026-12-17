@@ -4,6 +4,9 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+
+# State the examples write while they run; each demo resets its own.
+.state/
 *.sqlite
-examples/41_learns_procedures/skills/
-examples/41_learns_procedures/disputes.json
+examples/1_ask/4_memory_and_knowledge/memory.json
+examples/4_knows_you/3_learns_procedures/skills/

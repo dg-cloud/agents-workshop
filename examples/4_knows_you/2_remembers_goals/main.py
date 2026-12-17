@@ -1,11 +1,17 @@
-"""What if it remembered your goals across conversations? Example 30's agent plus a remember tool and memory in its prompt."""
+"""What if it remembered your goals across conversations? 4.1's agent plus a remember tool and memory in its prompt.
+
+Each run starts with an empty conversation, so anything the agent should carry over has to be stored
+and put back. Here the store is a SQLite table, the write side is a `remember` tool the model calls, and
+the read side is the instructions themselves: written as a function, they are rebuilt at the start of
+every run with whatever is saved.
+"""
 
 import sqlite3
 from pathlib import Path
 
 from agents import Runner, function_tool
 
-from agent_workshop.chapters import previous
+from agent_workshop.chapters import load
 from agent_workshop.trace import print_run, show
 
 DB = Path(__file__).resolve().parent / "memory.sqlite"
@@ -33,7 +39,7 @@ def memories() -> str:
     return "\n".join(f"- {k}: {v}" for k, v in rows) or "- nothing saved yet"
 
 
-base = previous("30").agent
+base = load("4.1").agent
 
 
 def instructions(context, agent) -> str:

@@ -53,6 +53,57 @@ def get_transactions(since: str, until: str = "", category: str = "") -> str:
     return "\n".join(lines) or "no transactions"
 
 
+# ---- actions that change something ------------------------------------------------------------------
+# Kept in one JSON file under .state/ (git-ignored), so every example and the MCP server see the same
+# disputes and card freezes, whichever folder they run from.
+
+STATE = FIXTURES.parents[1] / ".state" / "bank.json"
+
+
+def _state() -> dict:
+    return json.loads(STATE.read_text()) if STATE.exists() else {"disputes": [], "frozen_cards": []}
+
+
+def _save(state: dict) -> None:
+    STATE.parent.mkdir(exist_ok=True)
+    STATE.write_text(json.dumps(state, indent=2))
+
+
+def reset_state() -> None:
+    """Forget every dispute and freeze, so a demo starts clean."""
+    STATE.unlink(missing_ok=True)
+
+
+def open_dispute(transaction_id: str, reason: str) -> str:
+    """Open a card dispute for one of the customer's transactions. Returns the dispute reference."""
+    known = {t["id"] for t in _load("transactions.json") if t["customer"] == CURRENT_CUSTOMER}
+    if transaction_id not in known:
+        return f"no transaction {transaction_id} on this customer's account"
+    state = _state()
+    if any(d["transaction"] == transaction_id for d in state["disputes"]):
+        return f"{transaction_id} is already disputed"
+    ref = f"D-{7001 + len(state['disputes'])}"
+    state["disputes"].append({"ref": ref, "transaction": transaction_id, "reason": reason, "opened": TODAY})
+    _save(state)
+    return f"dispute {ref} opened for {transaction_id}"
+
+
+def list_disputes() -> str:
+    """List the customer's open card disputes."""
+    return json.dumps(_state()["disputes"]) if _state()["disputes"] else "no open disputes"
+
+
+def freeze_card(card_id: str, reason: str) -> str:
+    """Freeze one of the customer's cards so no new payments go through. Returns a confirmation."""
+    cards = {a["id"] for a in _load("accounts.json") if a["customer"] == CURRENT_CUSTOMER}
+    if card_id not in cards:
+        return f"no card {card_id} on this customer's account"
+    state = _state()
+    state["frozen_cards"].append({"card": card_id, "reason": reason, "on": TODAY})
+    _save(state)
+    return f"card {card_id} frozen"
+
+
 def _policies() -> list[dict]:
     docs = []
     for path in sorted((FIXTURES / "policies").glob("*.md")):

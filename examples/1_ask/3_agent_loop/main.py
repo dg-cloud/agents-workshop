@@ -1,4 +1,9 @@
-"""What if a customer could just ask about their money? An agent from scratch: a prompt, a tool, a loop. No framework."""
+"""What if it kept going until the question was answered? The agent loop, from scratch, with a chat.
+
+1.2 made exactly one tool call. Real questions need a varying number ("compare November with October" is
+two lookups), so the tool call goes in a loop: ask the model, run what it asks for, repeat until it
+answers in words. That loop, plus a prompt and tools, is what people mean by an agent. No framework here.
+"""
 
 import json
 import sys

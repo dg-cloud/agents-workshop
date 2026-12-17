@@ -1,14 +1,23 @@
-"""What if it answered from today's policy, not last year's, and said which document it used? Example 12's agent plus policy search."""
+"""What if it answered from today's policy, not last year's, and said which document it used? 1.5's agent plus policy search.
+
+1.4 showed retrieval from scratch; this is the same idea on the SDK agent, with the part that matters at a
+bank: which document to trust.
+
+The bank's policies change: card terms v3 gave 60 days to dispute, v4 gives 120, and a forum post claims
+30. A model trained last year cannot know which is current. Retrieval fixes that: one search tool over the
+documents, and instructions that say how to weigh them (newest bank document wins, forums are unverified)
+and to cite each claim so a person can check it.
+"""
 
 from agents import Runner, function_tool
 
 from agent_workshop import bank
-from agent_workshop.chapters import previous
+from agent_workshop.chapters import load
 from agent_workshop.trace import print_run
 
 QUESTION = "I think the Lisbon hotel charged me twice in November. Can I still dispute it, and by when?"
 
-base = previous("12").agent
+base = load("1.5").agent
 agent = base.clone(
     instructions=base.instructions
     + " For questions about rules, fees or deadlines, search the policies and cite each claim as "

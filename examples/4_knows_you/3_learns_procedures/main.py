@@ -1,27 +1,23 @@
-"""What if it learned the bank's procedures as it worked? Example 40's agent saves a correction as a skill and follows it next time."""
+"""What if it learned the bank's procedures as it worked? 4.2's agent saves a correction as a skill and follows it next time.
 
-import json
+Memory (4.2) keeps facts. A skill keeps a way of doing something: when the customer corrects how a task
+was done, the agent writes the corrected steps to a SKILL.md file. Only each skill's name and one-line
+description go into the prompt; the agent reads the full steps with `read_skill` when a task matches. This
+is the open Agent Skills layout, one folder per skill.
+"""
+
 import re
 import shutil
 from pathlib import Path
 
 from agents import Runner, function_tool
 
-from agent_workshop.chapters import previous
+from agent_workshop import bank
+from agent_workshop.chapters import load
 from agent_workshop.trace import print_run, show
 
 HERE = Path(__file__).resolve().parent
-SKILLS = HERE / "skills"  # one folder per skill holding a SKILL.md, the open Agent Skills layout
-DISPUTES = HERE / "disputes.json"
-
-
-def open_dispute(transaction_id: str, reason: str) -> str:
-    """Open a card dispute for one of the customer's transactions. Returns the dispute reference."""
-    disputes = json.loads(DISPUTES.read_text()) if DISPUTES.exists() else []
-    ref = f"D-{7001 + len(disputes)}"
-    disputes.append({"ref": ref, "transaction": transaction_id, "reason": reason})
-    DISPUTES.write_text(json.dumps(disputes, indent=2))
-    return f"dispute {ref} opened for {transaction_id}"
+SKILLS = HERE / "skills"
 
 
 def save_skill(name: str, description: str, steps: str) -> str:
@@ -48,7 +44,7 @@ def skill_index() -> str:
     return "\n".join(lines) or "- none yet"
 
 
-base = previous("40")
+base = load("4.2")
 
 
 def instructions(context, agent) -> str:
@@ -63,13 +59,13 @@ def instructions(context, agent) -> str:
 
 agent = base.agent.clone(
     instructions=instructions,
-    tools=[*base.agent.tools, *(function_tool(f) for f in (open_dispute, save_skill, read_skill))],
+    tools=[*base.agent.tools, *(function_tool(f) for f in (bank.open_dispute, save_skill, read_skill))],
 )
 
 
 def main() -> None:
     shutil.rmtree(SKILLS, ignore_errors=True)
-    DISPUTES.unlink(missing_ok=True)
+    bank.reset_state()
 
     print("\n--- task 1: no skill yet ---")
     q1 = "Please dispute the duplicate Lisbon hotel charge from November."
