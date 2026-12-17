@@ -1,156 +1,148 @@
-"""Discover example folders and run them one at a time."""
+"""The `workshop` command: list the examples, run one, or explain what one adds.
+
+    uv run workshop list
+    uv run workshop run 1.2
+    uv run workshop explain 2
+"""
 
 from __future__ import annotations
 
 import argparse
-import ast
+import difflib
+import inspect
+import re
 import subprocess
 import sys
-from dataclasses import dataclass
-from pathlib import Path
+
+from agent_workshop import chapters
 
 
-@dataclass(frozen=True)
-class Example:
-    name: str
-    path: Path
-    summary: str
-
-
-def project_root() -> Path:
-    """Find the workshop root from this file or the current directory."""
-    starts = [Path(__file__).resolve(), Path.cwd().resolve()]
-    seen: set[Path] = set()
-    for start in starts:
-        for candidate in (start, *start.parents):
-            if candidate in seen:
-                continue
-            seen.add(candidate)
-            if (candidate / "pyproject.toml").is_file() and (candidate / "examples").is_dir():
-                return candidate
-    raise SystemExit(
-        "Could not find the workshop root (pyproject.toml and examples/). "
-        "Run this from the project directory."
-    )
-
-
-def discover(root: Path | None = None) -> list[Example]:
-    examples_dir = (root or project_root()) / "examples"
-    if not examples_dir.is_dir():
-        return []
-
-    found: list[Example] = []
-    for folder in sorted(path for path in examples_dir.iterdir() if path.is_dir()):
-        if folder.name.startswith((".", "_")):
-            continue
-        main = folder / "main.py"
-        if not main.is_file():
-            continue
-        found.append(Example(folder.name, folder, _summary(main)))
-    return found
-
-
-def _summary(main: Path) -> str:
-    try:
-        doc = ast.get_docstring(ast.parse(main.read_text(encoding="utf-8")))
-    except (OSError, SyntaxError):
-        return ""
-    if not doc:
-        return ""
-    return doc.strip().splitlines()[0]
-
-
-def select(examples: list[Example], query: str) -> Example:
-    matches = [example for example in examples if _matches(example.name, query)]
-    if len(matches) == 1:
-        return matches[0]
-    names = ", ".join(example.name for example in examples) or "(none)"
-    if not matches:
-        raise SystemExit(f"No example matches {query!r}. Available: {names}")
-    found = ", ".join(example.name for example in matches)
-    raise SystemExit(f"{query!r} matches more than one example: {found}")
-
-
-def _matches(name: str, query: str) -> bool:
-    if name == query:
-        return True
-    prefix = name.split("_", 1)[0]
-    return bool(query.isdigit() and prefix.isdigit() and int(query) == int(prefix))
-
-
-def run_example(example: Example) -> int:
-    print(f"=== {example.name} ===", flush=True)
-    if example.summary:
-        print(example.summary, flush=True)
-    completed = subprocess.run(
-        [sys.executable, str(example.path / "main.py")],
-        cwd=example.path,
-        check=False,
-    )
-    print(flush=True)
-    return completed.returncode
-
-
-def _list(examples: list[Example]) -> None:
-    if not examples:
-        print("No examples found in examples/.")
-        return
-    width = max(len(example.name) for example in examples)
+def _list() -> None:
+    examples = chapters.discover()
+    width = max(len(e.id) for e in examples)
+    headings = set()
     for example in examples:
-        if example.summary:
-            print(f"{example.name:<{width}}  {example.summary}")
-        else:
-            print(example.name)
+        # Every stop gets a heading line: the stop folder's name, or the example's own for a one-example stop.
+        parent = example.path.parent
+        heading = parent.name if chapters.NUMBERED.match(parent.name) else example.path.name
+        if example.id.startswith("h"):
+            heading = "homework"
+        if heading and heading not in headings:
+            headings.add(heading)
+            print(f"\n{heading.split('_', 1)[-1].replace('_', ' ')}")
+        print(f"  {example.id:<{width}}  {example.summary}")
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="workshop",
-        description="Run workshop examples one folder at a time.",
-    )
-    sub = parser.add_subparsers(dest="command", required=True)
+def _run(example_id: str) -> int:
+    example = chapters.find(example_id)
+    print(f"=== {example.id}  {example.summary}", flush=True)
+    # The example's folder is the working directory, so files it writes (memory, skills) stay beside it.
+    try:
+        return subprocess.run([sys.executable, str(example.main)], cwd=example.path, check=False).returncode
+    except KeyboardInterrupt:
+        # Ctrl+C reaches the example too, which stops on its own; 130 is the shell's code for it.
+        return 130
 
-    sub.add_parser("list", help="List examples in run order")
 
-    run_parser = sub.add_parser("run", help="Run one example, or every example in order")
-    run_parser.add_argument(
-        "example",
-        nargs="?",
-        help="Folder name or number, for example 01 or 01_hello",
-    )
-    run_parser.add_argument(
-        "--all",
-        action="store_true",
-        help="Run every example in folder-name order",
-    )
-    return parser
+# ---- explain ---------------------------------------------------------------------------------------
+# Reads the real Agent objects, so what it prints is what the code defines.
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?:])\s+", text) if s.strip()]
+
+
+def _tool_names(agent) -> list[str]:
+    names = [t.name for t in agent.tools]
+    names += [f"{s.name} (MCP server)" for s in getattr(agent, "mcp_servers", [])]
+    return names
+
+
+def _handoff_names(agent) -> list[str]:
+    return [getattr(h, "agent_name", None) or h.name for h in agent.handoffs]
+
+
+def _describe_instructions(agent, base) -> list[str]:
+    now, before = agent.instructions, base.instructions if base else None
+    if callable(now):
+        # Instructions written as a function are rebuilt on every run, which is how memory gets in.
+        source = inspect.getsource(now).rstrip()
+        return ["instructions are a function, built fresh for each run:", *("    " + l for l in source.splitlines())]
+    if not isinstance(before, str):
+        return ["instructions:", *("    " + s for s in _sentences(now or ""))]
+    added = [s for s in _sentences(now) if s not in _sentences(before)]
+    removed = [s for s in _sentences(before) if s not in _sentences(now)]
+    lines = []
+    if added:
+        lines += ["instructions, added:", *("  + " + s for s in added)]
+    if removed:
+        lines += ["instructions, removed:", *("  - " + s for s in removed)]
+    return lines or ["instructions: unchanged"]
+
+
+def _describe_agent(agent, base, indent: str = "") -> list[str]:
+    lines = [f"agent: {agent.name}" + (f" (from {base.name})" if base and base.name != agent.name else "")]
+    lines += _describe_instructions(agent, base)
+    tools, base_tools = _tool_names(agent), _tool_names(base) if base else []
+    if new := [t for t in tools if t not in base_tools]:
+        lines.append("tools, added: " + ", ".join(new))
+    if kept := [t for t in tools if t in base_tools]:
+        lines.append("tools, kept: " + ", ".join(kept))
+    if gone := [t for t in base_tools if t not in tools]:
+        lines.append("tools, removed: " + ", ".join(gone))
+    if agent.handoffs:
+        lines.append("hands off to: " + ", ".join(_handoff_names(agent)))
+    if agent.input_guardrails or agent.output_guardrails:
+        names = [g.get_name() for g in agent.input_guardrails + agent.output_guardrails]
+        lines.append("guardrails: " + ", ".join(names))
+    out = [indent + l for l in lines]
+    # A specialist is compared with the one of the same name in the base, so a changed Disputes agent
+    # shows only what changed.
+    before = {getattr(h, "agent", h).name: getattr(h, "agent", h) for h in (base.handoffs if base else [])}
+    for handoff in agent.handoffs:
+        target = getattr(handoff, "agent", handoff)
+        if hasattr(target, "instructions"):
+            out += ["", *_describe_agent(target, before.get(target.name), indent + "    ")]
+    return out
+
+
+def _explain(example_id: str) -> None:
+    example = chapters.find(example_id)
+    print(f"{example.id}  {example.summary}\n")
+    chapters.loaded.clear()
+    module = chapters.load(example_id)
+    agent = getattr(module, "agent", None)
+    base_id = next((i for i in chapters.loaded[1:] if i != example_id), None)
+    # An example whose agent was cloned from something other than the loaded example's `agent` (h1 starts
+    # from 5.1's Fraud specialist) names that agent as BASE.
+    base = getattr(module, "BASE", None) or (getattr(chapters.load(base_id), "agent", None) if base_id else None)
+
+    if agent is None:
+        # The first examples have no SDK agent; their docstring says what they show.
+        doc = inspect.getdoc(module) or ""
+        print("\n".join(doc.splitlines()[1:]).strip() or "(no agent object in this example)")
+        return
+    if base_id:
+        print(f"builds on {base_id}\n")
+    print("\n".join(_describe_agent(agent, base)))
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = _build_parser()
+    parser = argparse.ArgumentParser(prog="workshop", description="Run the workshop examples.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("list", help="list the examples in deck order")
+    run = sub.add_parser("run", help="run one example, e.g. 1.2")
+    run.add_argument("example")
+    explain = sub.add_parser("explain", help="print what an example's agent adds to the one it builds on")
+    explain.add_argument("example")
     args = parser.parse_args(argv)
-    examples = discover()
 
     if args.command == "list":
-        _list(examples)
-        return
-
-    if args.all and args.example:
-        parser.error("pass an example or --all, not both")
-    if args.all:
-        if not examples:
-            raise SystemExit("No examples found in examples/.")
-        for example in examples:
-            code = run_example(example)
-            if code != 0:
-                raise SystemExit(code)
-        return
-    if not args.example:
-        parser.error("give an example name or number, or pass --all")
-
-    code = run_example(select(examples, args.example))
-    if code != 0:
-        raise SystemExit(code)
+        _list()
+    elif args.command == "run":
+        raise SystemExit(_run(args.example))
+    else:
+        _explain(args.example)
 
 
 if __name__ == "__main__":

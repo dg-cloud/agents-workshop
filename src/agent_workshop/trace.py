@@ -27,11 +27,17 @@ def _text(output: object) -> str:
 
 def print_run(question: str, result: RunResult) -> None:
     show("goal", question, BLUE)
+    # Each line names its agent only when more than one agent took part, since one agent's name adds nothing.
+    team = len({item.agent.name for item in result.new_items}) > 1
     step = 0
     for item in result.new_items:
+        who = f"[{item.agent.name}] " if team else ""
         if item.type == "tool_call_item":
             step += 1
-            show(f"step {step}", f"{item.raw_item.name}({item.raw_item.arguments})", BLUE)
+            show(f"step {step}", f"{who}{item.raw_item.name}({item.raw_item.arguments})", BLUE)
         elif item.type == "tool_call_output_item":
-            show("observe", _text(item.output))
-    show("answer", str(result.final_output), GREEN, limit=None)
+            show("observe", who + _text(item.output))
+        elif item.type == "handoff_output_item":
+            show("handoff", f"{item.source_agent.name} -> {item.target_agent.name}", BLUE)
+    who = f"[{result.last_agent.name}] " if team else ""
+    show("answer", who + str(result.final_output), GREEN, limit=None)

@@ -22,141 +22,94 @@
   pre { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:10px 12px; overflow-x:auto; font-size:13px; }
   code { font:13px ui-monospace, SFMono-Regular, Menlo, monospace; }
   ol, ul { padding-left:20px; }
-  .wow { border-left:3px solid var(--accent); padding-left:10px; margin:8px 0; }
 </style>
 </head>
 <body>
 <main>
-<h1>Beyond the chat window: agent workshop plan</h1>
-<p class="sub">Low-fi run-of-show, draft 1, 2026-12-16. 90 minutes, in-org developers who have used agents but have not built one. Status: plan only, no labs built yet.</p>
+<h1>Thinking in agents: beyond the chat window</h1>
+<p class="sub">Workshop plan, current. 90 minutes for developers inside an organisation who have used agents but have not built one. Every example uses the OpenAI Agents SDK and runs on Azure OpenAI or OpenAI.</p>
 
-<h2>The idea in one paragraph</h2>
-<p>Everything runs on one agent loop of about 30 lines that everyone sees in minute 5: goal, decide, act, observe, repeat or stop. Then we build four lines of agents on that loop. Each line starts as a naive version, gets one or two upgrades, and ends as a working agent that does something visible. Attendees should leave with this point: the loop barely changes, and what you put around it (tools, knowledge, memory, triggers, guardrails) decides what the agent can do.</p>
-
-<pre><code>goal or event -> context -> decide -> act (tool) -> observe -> repeat | stop
-                   ^ knowledge/memory      ^ tools/MCP/browser     ^ checks, limits, approval</code></pre>
+<h2>The idea</h2>
+<p>Every stop is a "what if" question about one fictional bank (the name comes from <code>WORKSHOP_BANK</code>, default Harbor Bank). Each stop runs in the same order: show the demo, then open the folder and name the building blocks that made it work. The technology is named after the room has seen it work. Each example starts from an earlier example's agent and adds one thing, so by the end the room has watched one agent grow.</p>
+<pre><code>goal -> model decides -> tool runs -> model reads the result -> repeat or answer
+          ^ instructions, memory     ^ functions, MCP, other agents     ^ checks, approval</code></pre>
 
 <h2>Run of show</h2>
 <div class="wrap"><table>
-<tr><th>Time</th><th>Block</th><th>What happens</th><th>Audience moment</th></tr>
-<tr><td>0-8</td><td>Open</td><td>Show the finished line 4 agent reacting to an event. Then rewind: "everything you just saw is this 30-line loop."</td><td>Show of hands: who has shipped an agent? Who has debugged one?</td></tr>
-<tr><td>8-15</td><td>The loop</td><td>Bare model call fails on a private question. Add one tool, print every step of the loop.</td><td>Predict: will it call the tool, and how many times?</td></tr>
-<tr><td>15-32</td><td>Line 1: research</td><td>v0 to final (below)</td><td>Attendees pick the market or topic it researches</td></tr>
-<tr><td>32-47</td><td>Line 2: browser</td><td>v0 to final</td><td>Attendees pick the task for the browser</td></tr>
-<tr><td>47-50</td><td>Break</td><td>Stretch; fallback buffer</td><td></td></tr>
-<tr><td>50-65</td><td>Line 3: coding</td><td>v0 to final</td><td>Attendees name a bug to plant</td></tr>
-<tr><td>65-82</td><td>Line 4: event-driven</td><td>v0 to final</td><td>Attendees fire the events from their laptops</td></tr>
-<tr><td>82-90</td><td>Close</td><td>Map all four lines back onto the loop diagram. "Which event, data and tools would make an agent useful in your team?"</td><td>Each table writes one agent idea on a card or in the chat</td></tr>
+<tr><th>Time</th><th>Stop</th><th>What if…</th><th>Demo</th></tr>
+<tr><td>0-15</td><td>1. Ask</td><td>…a customer could ask about their money?</td><td>Terminal: a bare model call cannot see the account; one tool call can; then the loop; then the same agent in the SDK</td></tr>
+<tr><td>15-30</td><td>2. Documents</td><td>…it wrote the document with you?</td><td>Browser studio: the agent writes the November report, then edits it on request</td></tr>
+<tr><td>30-45</td><td>3. MCP Apps</td><td>…the bank's tools appeared in your assistant, with their own screens?</td><td>One MCP server; its spending card renders inside VS Code Copilot chat or the workshop's own host page, and its Dispute button calls back into the server</td></tr>
+<tr><td>45-55</td><td>4. Knows you</td><td>…it knew today's policy and remembered you?</td><td>Cited dispute deadline; a goal carried into a new chat; a correction saved as a skill</td></tr>
+<tr><td>55-75</td><td>5. A team</td><td>…a team of agents handled it?</td><td>Handoff to Disputes; writers in parallel with a checker that adds up in code; a question to another bank's agent over A2A</td></tr>
+<tr><td>75-88</td><td>6. Agent API</td><td>…the agent was the API?</td><td>One <code>/ask</code> endpoint; a question asked often becomes reviewed code with its own route</td></tr>
+<tr><td>88-90</td><td>Close</td><td colspan="2">Homework list and the repo link</td></tr>
 </table></div>
-<p class="muted">A fifth line, "agent team" (line 5), is an encore. It runs only if we are ahead of time; otherwise it is a take-home lab.</p>
 
-<h2>The four lines</h2>
+<h2>The loops</h2>
+<p>An agent is several loops nested inside each other. The deck names each one when the room first sees it, and the close maps every stop back onto this table.</p>
+<div class="wrap"><table>
+<tr><th>Loop</th><th>Turns once per</th><th>Who closes it</th><th>Where the room sees it</th></tr>
+<tr><td>Agent loop</td><td>Model call: decide, call a tool, read the result</td><td>The model, when it answers in words; a step limit as a backstop</td><td>1.3 from scratch, 1.5 in the SDK, every trace after that</td></tr>
+<tr><td>Conversation loop</td><td>Message from a person</td><td>The person</td><td>1.3 chat, the studio in stop 2</td></tr>
+<tr><td>Check loop</td><td>Draft: produce, check in code, fix</td><td>A check that passes</td><td>5.2 checker, homework guardrails</td></tr>
+<tr><td>Event loop</td><td>Event: a charge, a schedule, a webhook starts a run with no one typing</td><td>The system, with a person approving risky steps</td><td>Homework fraud alert</td></tr>
+<tr><td>Learning loop</td><td>Correction or repeated question: the system changes what it will do next time</td><td>A person reviewing what was learned</td><td>4.3 skills, stop 6 hardening into code</td></tr>
+</table></div>
+
+<h2>The stops and their building blocks</h2>
+<p>Each stop folder has a README in three parts: what if, run it, how it's built. <code>uv run workshop explain &lt;stop&gt;</code> prints what an example adds to the agent it starts from (new instructions, new tools, handoffs), read from the agent object itself.</p>
 
 <div class="card">
-<h3>Line 1: research agent <span class="tag">tools</span><span class="tag">MCP</span><span class="tag">RAG</span><span class="tag">memory</span></h3>
-<div class="wrap"><table>
-<tr><th>Version</th><th>Adds</th><th>What they see</th></tr>
-<tr><td>v0</td><td>Model only</td><td>Confidently wrong or "I don't know" about our private product data</td></tr>
-<tr><td>v1</td><td>Lookup tool, then the same tool served over MCP</td><td>Correct answer. The trace shows the tool call. The same tool appears in Copilot in VS Code</td></tr>
-<tr><td>v2</td><td>Retrieval over a 40-document synthetic corpus, with citations</td><td>Two sources disagree; the agent cites both and picks the newer one</td></tr>
-<tr><td>final</td><td>SQLite memory of the research brief</td><td>Restart Python and it still remembers what you care about; change the preference and the old one is replaced</td></tr>
-</table></div>
-<p class="wow">Wow: your own function shows up inside Copilot as a tool, live. Then a cold restart still knows the brief.</p>
+<h3>1. Ask <span class="tag">LLM</span><span class="tag">tool call</span><span class="tag">agent loop</span><span class="tag">SDK</span></h3>
+<table>
+<tr><th>Example</th><th>Building block</th></tr>
+<tr><td>1.1 Ask the model</td><td>One chat completion. It cannot see the account, so it guesses or refuses</td></tr>
+<tr><td>1.2 One tool call</td><td>A tool schema; the model asks for the tool, the program runs it, the model answers from the result</td></tr>
+<tr><td>1.3 Agent loop</td><td>The same in a loop with a chat, about 80 lines, no framework</td></tr>
+<tr><td>1.4 Memory and knowledge</td><td>From scratch on the same loop: a policy search tool (retrieval), the messages list (short-term memory), and a file read into the system prompt (long-term memory)</td></tr>
+<tr><td>1.5 Agent SDK</td><td><code>Agent</code>, <code>function_tool</code>, <code>Runner</code>: the same agent with the loop handled by the SDK</td></tr>
+</table>
 </div>
 
 <div class="card">
-<h3>Line 2: browser agent <span class="tag">computer use</span><span class="tag">planning</span></h3>
-<div class="wrap"><table>
-<tr><th>Version</th><th>Adds</th><th>What they see</th></tr>
-<tr><td>v0</td><td>Fixed Playwright script</td><td>Works, until we move one button on the local demo site and it breaks</td></tr>
-<tr><td>v1</td><td>The agent reads the page and chooses each click</td><td>A visible browser drives itself and survives the moved button</td></tr>
-<tr><td>final</td><td>Multi-step goal plus a step limit and a screenshot per step</td><td>"Find the cheapest plan with SSO and request a quote" is completed on the demo site, with a replayable step trail</td></tr>
-</table></div>
-<p class="wow">Wow: the room changes the site, and the agent adapts while the script fails.</p>
+<h3>2. Documents <span class="tag">state</span><span class="tag">editing tools</span><span class="tag">web UI</span></h3>
+<p><code>document.py</code> holds the document and the tools that change it (read, write a section, replace text, remove, move). <code>agent.py</code> clones 1.5's agent with those tools. <code>backend/server.py</code> runs the agent and records each step. <code>web/index.html</code> shows a page styled like a word processor, with the chat on the side.</p>
 </div>
 
 <div class="card">
-<h3>Line 3: coding agent <span class="tag">code execution</span><span class="tag">self-check</span><span class="tag">artifact</span></h3>
-<div class="wrap"><table>
-<tr><th>Version</th><th>Adds</th><th>What they see</th></tr>
-<tr><td>v0</td><td>The model writes code as text</td><td>Plausible code that nobody has run</td></tr>
-<tr><td>v1</td><td>A sandboxed run tool (no secrets, no network)</td><td>It runs the code, reads the error and fixes it</td></tr>
-<tr><td>final</td><td>A deterministic check: chart values must match the source data</td><td>It builds the line 1 findings into an interactive dashboard, catches its own wrong number and corrects it before showing you</td></tr>
-</table></div>
-<p class="wow">Wow: a planted bug is caught by the agent's own test, not by the presenter.</p>
+<h3>3. MCP Apps <span class="tag">MCP</span><span class="tag">MCP Apps</span><span class="tag">host</span></h3>
+<p><code>server.py</code> publishes the bank's tools once. One tool carries a <code>ui://</code> screen (<code>web/spending.html</code>), which a host renders in a sandboxed frame. The screen's Dispute button calls the server's <code>open_dispute</code> tool through the host. <code>host/</code> is a small host written for the workshop, so the demo also works without Copilot.</p>
 </div>
 
 <div class="card">
-<h3>Line 4: event-driven ops agent <span class="tag">triggers</span><span class="tag">orchestration</span><span class="tag">approval</span></h3>
-<div class="wrap"><table>
-<tr><th>Version</th><th>Adds</th><th>What they see</th></tr>
-<tr><td>v0</td><td>A webhook starts the agent; no chat window</td><td>Someone in the room posts "competitor X launched Y"; the agent wakes up on stage</td></tr>
-<tr><td>v1</td><td>Two workers in parallel (research, impact), then a synthesis step</td><td>Side-by-side traces; the dashboard from line 3 refreshes on its own</td></tr>
-<tr><td>final</td><td>A timeout with one retry, and a human approval before any external write</td><td>One worker fails, is retried and surfaces as unresolved. A "post to team channel?" approval appears, and the room votes yes or no</td></tr>
-</table></div>
-<p class="wow">Wow: the audience triggers the agent from their phones, and it asks the room for permission.</p>
+<h3>4. Knows you <span class="tag">retrieval</span><span class="tag">memory</span><span class="tag">skills</span></h3>
+<p>4.1 policy search with citations and a conflicting forum post; 4.2 SQLite memory loaded into the instructions; 4.3 a correction saved as a <code>SKILL.md</code> file and followed next time.</p>
 </div>
 
 <div class="card">
-<h3>Line 5 (encore): agent team <span class="tag">multi-agent</span><span class="tag">evals</span></h3>
-<p>A planner splits a goal across the four agents above. A judge scores the result against a short rubric. It shows when several agents help and when one is enough.</p>
+<h3>5. A team <span class="tag">handoffs</span><span class="tag">parallel agents</span><span class="tag">A2A</span></h3>
+<p>5.1 the front desk hands the customer to a Disputes or a Fraud agent. 5.2 writers draft sections at the same time in the studio, then a checker compares every number with totals computed in code. 5.3 the Disputes agent asks the merchant's bank, a separate service with its own agent card, whether a refund is already on its way.</p>
 </div>
 
-<h2>How we demo</h2>
-<p><b>Screen:</b> VS Code on the left with the example's <code>main.py</code>; terminal on the right; the finished output (browser, dashboard) on a second tab. Font size 18+. Each step is one command:</p>
-<pre><code>uv run workshop run 12      # runs examples/12_*/main.py and prints the loop trace</code></pre>
-<p>The trace is the star of the show. Every run prints the same four labels, so the room learns to read the loop:</p>
-<pre><code>     goal  Which AI coding assistants changed pricing or plans since 2026-12-10?
-   step 1  list_changes({"since": "2026-12-10"})
-  observe  2026-12-11  Forge (Anvil Labs): Raised Pro from $19 to $29/user/month ...
-   answer  Three products changed their plans since 2026-12-10, and only one changed price ...</code></pre>
-<p><b>Rhythm for every version (about 3 minutes each):</b> show the diff from the previous version (usually 2-5 lines), ask the room to predict, run it, point at one line of the trace, name the concept.</p>
+<div class="card">
+<h3>6. Agent API <span class="tag">agents as services</span><span class="tag">code generation</span><span class="tag">review</span></h3>
+<p><code>/ask</code> answers anything with the agent and records how it answered. When a kind of question repeats, a second agent writes a Python function for it. The function is checked (allowed imports only, and it must reproduce the agent's earlier answers) before it gets its own route, which answers with no model call. The checks are a teaching deny-list that a determined author can get around; a real deployment runs generated code in an isolated sandbox and has a person review it first.</p>
+</div>
 
-<h3>Line 1 research: built and running (examples 11-15)</h3>
-<div class="wrap"><table>
-<tr><th>Run</th><th>Diff from previous</th><th>Point at in the trace</th></tr>
-<tr><td><code>10</code> from scratch</td><td>one file on the plain OpenAI client: prompt, one tool, the loop, a chat</td><td>Chat with it live. Then: "from here on, the OpenAI Agents SDK runs this loop for us"</td></tr>
-<tr><td><code>11</code> model only</td><td><code>Agent(name, instructions, model)</code> + <code>Runner.run_sync</code></td><td>The model says it can't know this week's data. The question is right, but it has nothing to work from.</td></tr>
-<tr><td><code>12</code> tools</td><td><code>tools=[function_tool(market.list_changes), function_tool(market.lookup_product)]</code> (live-coded)</td><td><code>step 1 list_changes</code>: the model chose the tool and the date argument</td></tr>
-<tr><td><code>13</code> MCP</td><td>same functions in <code>server.py</code> (3 lines); <code>mcp_servers=[MCPServerStdio(...)]</code> replaces <code>tools=</code></td><td><code>discover list_changes, lookup_product</code>. Then add the same server in Copilot's MCP settings and ask Copilot the question</td></tr>
-<tr><td><code>14</code> retrieval</td><td>swap in <code>search_docs</code> + a system prompt that asks for citations</td><td>Two searches; the answer cites the Dec 11 changelog over the Sep analyst note and says why</td></tr>
-<tr><td><code>15</code> memory</td><td><code>remember</code> tool writes SQLite; instructions become a function that reads it at the start of every run</td><td>Conversation 2 starts empty, yet the brief opens with the enterprise focus from conversation 1. Talking point: asking the model to call a recall tool first is unreliable, so memory goes in the prompt</td></tr>
-</table></div>
-<p class="muted">Shared code the room sees once: <code>model.py</code> (Azure OpenAI when its variables are set, else OpenAI) and <code>trace.py</code> (prints the run's items as goal, step, observe, answer). Everything else is the OpenAI Agents SDK.</p>
+<h2>Homework</h2>
+<table>
+<tr><th>Folder</th><th>What it adds</th></tr>
+<tr><td>homework/1_fraud_alert</td><td>An event starts the agent; freezing a card waits for a person to approve it</td></tr>
+<tr><td>homework/2_guardrails</td><td>An input check that refuses other customers' data, and an output check that compares totals with code</td></tr>
+</table>
 
-<h3>Lines 2-4: outline (not built yet)</h3>
-<div class="wrap"><table>
-<tr><th>Line</th><th>Runs</th><th>Demo beat</th></tr>
-<tr><td>2 browser</td><td><code>21</code> Playwright script · <code>22</code> agent with <code>open_page</code>, <code>click</code>, <code>type</code>, <code>read_page</code> tools · <code>23</code> goal + step limit + screenshot per step</td><td>Headed Chromium on screen. Toggle <code>?layout=b</code> on the local demo site: 21 fails on the moved button, 22 finds it</td></tr>
-<tr><td>3 coding</td><td><code>31</code> code as text · <code>32</code> <code>run_python</code> tool in a subprocess with no network and no env · <code>33</code> <code>check_chart</code> compares chart values to <code>products.json</code></td><td>33 writes a dashboard HTML from line 1's findings. A planted wrong price makes the check fail; the trace shows it fix and re-run before the page opens</td></tr>
-<tr><td>4 events</td><td><code>41</code> webhook on <code>localhost:8765/events</code> starts the agent · <code>42</code> two workers in threads, then synthesis · <code>43</code> timeout, one retry, approval prompt before <code>post_to_channel</code></td><td>QR code on the slide opens a form that posts an event. The terminal wakes up; the dashboard from 33 refreshes; the approval appears and the room votes</td></tr>
-</table></div>
-
-<h2>Live versus prepared</h2>
-<ul>
-<li>Live-code only three changes: expose a function as a tool, publish it over MCP, and add the output check. Everything else is a prepared checkpoint run with <code>uv run workshop run &lt;n&gt;</code>.</li>
-<li>Every step has a recorded replay, so a slow API or Wi-Fi never stalls the room.</li>
-<li>The same model is used throughout, so every change in behaviour comes from the surrounding system.</li>
-</ul>
-
-<h2>Repo layout (on the existing runner)</h2>
-<pre><code>examples/
-  00_loop/            the 30-line loop, step-by-step trace
-  11_research_v0/  12_research_v1_tools_mcp/  13_research_v2_rag/  14_research_final_memory/
-  21_browser_v0_script/  22_browser_v1_agent/  23_browser_final/
-  31_code_v0/  32_code_v1_sandbox/  33_code_final_checked/
-  41_events_v0_webhook/  42_events_v1_parallel/  43_events_final_approval/
-  51_team_encore/
-src/agent_workshop/   loop.py, model.py (one config), trace.py (pretty step printer), replay.py
-fixtures/             corpus (40 docs), demo site, events, replays</code></pre>
-
-<h2>Open questions</h2>
-<ol>
-<li>Which model provider does the org allow? Attendee keys or a shared proxy?</li>
-<li>Code along on laptops, or watch with take-home labs? This plan assumes watch, with optional code-along.</li>
-<li>Is Copilot available to everyone? It is needed for the MCP moment in line 1.</li>
-<li>Room size and Wi-Fi; this decides whether attendees can fire events from their phones in line 4.</li>
-</ol>
+<h2>Running it</h2>
+<pre><code>uv sync
+export OPENAI_API_KEY=...        # or the AZURE_OPENAI_* variables
+uv run workshop list
+uv run workshop run 1.2
+uv run workshop explain 2</code></pre>
 </main>
 </body>
 </html>
