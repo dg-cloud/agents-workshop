@@ -103,6 +103,9 @@ CATEGORY_WORDS = {
     "income": r"income|salary|payroll", "transfer": r"transfer|saving",
 }
 TOTAL_WORDS = re.compile(r"total|spent|spending|overall")
+# An amount written right after "totaling" or "a total of" claims to be a total, so it is always checked,
+# even on a line that also states another total correctly. "spent $95 on" is left out: it often names one charge.
+CLAIMED_TOTAL = re.compile(r"(?:totall?ing|total of|totals?)\s+(?:of\s+)?\$\s?(\d[\d,]*(?:\.\d{1,2})?)")
 # "$1,234.56", or a bare "1234.56" as in a table cell; never a percentage.
 AMOUNT = re.compile(r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)|\b(\d[\d,]*\.\d{2})\b(?!\s?%)")
 
@@ -156,18 +159,23 @@ def check_numbers() -> str:
             # A line that already states one of its totals correctly is right; its other numbers are
             # details such as an average or the sum of two charges.
             states_a_total = any(a in expected.values() for a in amounts)
+            claimed = {Decimal(a.replace(",", "")) for a in CLAIMED_TOTAL.findall(lowered)}
             for amount in dict.fromkeys(amounts):  # once per amount; the message says how many times
                 times = amounts.count(amount)
                 if not expected or amount in expected.values() or amount in allowed:
                     continue
                 what, right = min(expected.items(), key=lambda kv: abs(kv[1] - amount))  # the nearest one
                 hint = ""
+                if amount in claimed and "total spending" in expected and len(expected) > 2:
+                    # "spending across travel, dining and shopping totaling $X" claims the month's total;
+                    # the nearest combined sum of the named categories would be a wrong correction.
+                    what, right = "total spending", totals["spending"]
                 if amount == totals["spending"] + totals.get("transfer", 0):
                     what, right = "total spending", totals["spending"]
                     hint = " (the document counts the transfer to savings as spending)"
                 # Only a number near a total is likely to be that total stated wrongly. Anything else
                 # (an average, a sum of two categories) cannot be checked against one figure.
-                elif states_a_total or abs(amount - right) > right * Decimal("0.15"):
+                elif amount not in claimed and (states_a_total or abs(amount - right) > right * Decimal("0.15")):
                     unverified.append(f"- {section.heading}: {_money(amount)} in {line.strip()!r}")
                     continue
                 count = f" ({times} times; fix each)" if times > 1 else ""
