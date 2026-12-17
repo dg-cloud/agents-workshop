@@ -4,130 +4,154 @@
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Ubuntu+Mono:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Ubuntu+Mono:wght@400;700&display=swap">
 <style>
 /* A 1920x1080 stage scaled to the window, one slide at a time; below 760px wide the slides stack as a
-   scrolling page. Sizes inside a slide are in em off the slide's font-size, so one markup serves both.
-   Every content slide has the same frame: a one-sentence claim as the headline, one diagram as the
-   evidence, at most three terms defined at the bottom, and the example to run in the top-right pill.
-   The explanation lives in the speaker notes (N), so the screen does not repeat what is said aloud. */
+   scrolling page. Sizes inside a slide are in em off its 24px font-size, and nothing is set below 1em,
+   so the smallest text on the projector is 24px at 1920x1080.
+   Content slides are a two-column grid: the concept as text (title, 3-5 points) and one widget that
+   shows it. A modifier class sets the split: c35 gives the first column 35 parts of 100.
+   Widgets follow the chanl.ai site's explainer style: product-like cards on a soft panel, a dark pill
+   for the action, thin connectors and status badges. Real code or a recorded run appears only on the
+   few slides where seeing it is the lesson. */
 :root {
   --paper: #FAF7EF; --card: #FFFFFF; --chip: #F2EDE0; --line: #D8CFBE;
-  --ink: #221F1A; --ink-2: #3A352D; --muted: #756F65;
+  --ink: #221F1A; --ink-2: #3A352D; --muted: #6E685E;
   --accent: #C4502A; --accent-ink: #8E3818; --accent-soft: #F4DDD0;
-  --night: #14110D; --night-ink: #FAF7EF; --night-2: rgba(250,247,239,.74); --night-line: rgba(250,247,239,.16);
-  --code-bg: #14110D; --code-fg: #EDE6D6; --code-dim: #948D80; --code-line: rgba(250,247,239,.10);
-  --violet: #7C68D6; --teal: #2F8F80; --rust-lt: #E8825C; --ok: #2F7D6E; --bad: #B23A1E;
+  --night: #14110D; --night-ink: #FAF7EF; --night-2: rgba(250,247,239,.78);
+  --code-bg: #14110D; --code-fg: #EDE6D6; --code-dim: #A39C8F;
+  --rust-lt: #E8825C; --ok: #2F7D6E; --bad: #B23A1E; --shadow: 0 1px 2px rgba(34,31,26,.06), 0 6px 18px rgba(34,31,26,.07);
   --f-sans: 'Ubuntu', 'Segoe UI', system-ui, sans-serif;
   --f-mono: 'Ubuntu Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --f-serif: 'Instrument Serif', Georgia, serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --paper: #1A1712; --card: #24201A; --chip: #2E2922; --line: #3D372D;
-  --ink: #F3EEE3; --ink-2: #D3CBBC; --muted: #A29B8C;
+  --paper: #1A1712; --card: #26221B; --chip: #2E2922; --line: #4A4337;
+  --ink: #F3EEE3; --ink-2: #D3CBBC; --muted: #ABA494;
   --accent: #E06C43; --accent-ink: #EE916C; --accent-soft: #3B2519;
-  --night: #0D0B08; --night-ink: #F6F1E6; --night-2: rgba(246,241,230,.74); --night-line: rgba(246,241,230,.14);
-  --code-bg: #0F0D0A; --violet: #A493EC; --teal: #6FBCAE; --ok: #6FBCAE; --bad: #F08A68; color-scheme: dark; } }
+  --night: #0D0B08; --night-ink: #F6F1E6; --night-2: rgba(246,241,230,.78);
+  --code-bg: #0F0D0A; --ok: #6FBCAE; --bad: #F08A68; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25); color-scheme: dark; } }
 :root[data-theme="dark"] {
-  --paper: #1A1712; --card: #24201A; --chip: #2E2922; --line: #3D372D;
-  --ink: #F3EEE3; --ink-2: #D3CBBC; --muted: #A29B8C;
+  --paper: #1A1712; --card: #26221B; --chip: #2E2922; --line: #4A4337;
+  --ink: #F3EEE3; --ink-2: #D3CBBC; --muted: #ABA494;
   --accent: #E06C43; --accent-ink: #EE916C; --accent-soft: #3B2519;
-  --night: #0D0B08; --night-ink: #F6F1E6; --night-2: rgba(246,241,230,.74); --night-line: rgba(246,241,230,.14);
-  --code-bg: #0F0D0A; --violet: #A493EC; --teal: #6FBCAE; --ok: #6FBCAE; --bad: #F08A68; color-scheme: dark; }
+  --night: #0D0B08; --night-ink: #F6F1E6; --night-2: rgba(246,241,230,.78);
+  --code-bg: #0F0D0A; --ok: #6FBCAE; --bad: #F08A68; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25); color-scheme: dark; }
 
 html, body { margin: 0; background: var(--night); color: var(--ink); font-family: var(--f-sans); }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; font-style: normal; }
 
 #viewport { position: fixed; inset: 0; overflow: hidden; background: var(--night); }
 #stage { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
 .slide { position: absolute; inset: 0; width: 1920px; height: 1080px; display: none; overflow: hidden;
-  font-size: 22px; background: var(--paper); color: var(--ink); line-height: 1.35; }
+  font-size: 24px; background: var(--paper); color: var(--ink); line-height: 1.35; }
 .slide.active { display: flex; }
 .slide.dark { background: var(--night); color: var(--night-ink); }
 
-/* frame */
-.pad { padding: 3.6em 5em 4.6em; width: 100%; display: flex; flex-direction: column; }
-.eyebrow { font-family: var(--f-mono); font-size: .95em; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 .7em; }
-.dark .eyebrow { color: var(--rust-lt); }
-h1, h2 { font-weight: 500; letter-spacing: -.03em; line-height: 1.05; margin: 0; text-wrap: balance; }
-h2 { font-size: 2.6em; max-width: 30ch; }
-.vis { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 2em; padding: 1.4em 0; font-size: 1.15em; }
-.col { display: flex; flex-direction: column; gap: .7em; align-items: stretch; }
-.row { display: flex; align-items: center; gap: .8em; }
-.wrap { flex-wrap: wrap; }
-
-/* terms: the only prose on a content slide */
-.defs { display: flex; gap: 2.4em; border-top: 1px solid var(--line); padding-top: .9em; flex-wrap: wrap; }
-.defs div { flex: 1; min-width: 14em; font-size: .95em; color: var(--ink-2); line-height: 1.35; }
-.defs b { display: block; font-family: var(--f-mono); font-weight: 400; color: var(--accent-ink); font-size: 1.05em; margin-bottom: .15em; }
-
-/* which example to run beside this slide */
-.runs { position: absolute; top: 2.3em; right: 2.6em; display: flex; gap: .4em; }
-.runs span { font-family: var(--f-mono); font-size: .85em; color: var(--accent-ink); background: var(--accent-soft);
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 999px; padding: .2em .8em; }
-.runs span::before { content: "▶ "; }
-.dark .runs span { background: transparent; color: var(--rust-lt); }
-
-/* diagram parts */
-.node { background: var(--card); border: 1.5px solid var(--line); border-radius: .6em; padding: .65em 1.1em; text-align: center; font-size: 1.1em; }
-.node small { display: block; font-family: var(--f-mono); font-size: .7em; color: var(--muted); margin-top: .2em; }
-.hot { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 60%, var(--card)); }
-.inv { background: var(--night); border-color: var(--night); color: var(--night-ink); }
-.inv small { color: var(--night-2); }
-.ghost { border-style: dashed; color: var(--muted); background: transparent; }
-.arrow { color: var(--muted); display: flex; align-items: center; justify-content: center; flex: none; }
-.arrow svg { width: 1.6em; height: 1.6em; }
-.lbl { font-family: var(--f-mono); font-size: .78em; color: var(--muted); text-align: center; }
-.lbl.a { color: var(--accent-ink); }
+h1, h2 { font-weight: 500; letter-spacing: -.025em; line-height: 1.08; margin: 0; text-wrap: balance; }
 .mono { font-family: var(--f-mono); }
-.big { font-size: 4.4em; font-weight: 500; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
-.box { border: 1.5px solid var(--line); border-radius: .8em; padding: 1em 1.2em; }
-.box > .t { font-family: var(--f-mono); font-size: .8em; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: .6em; }
-.chip { font-family: var(--f-mono); font-size: .9em; background: var(--chip); border: 1px solid var(--line); border-radius: .3em; padding: .1em .45em; white-space: nowrap; }
-.strike { text-decoration: line-through; text-decoration-color: var(--bad); color: var(--bad); }
-.good { color: var(--ok); }
+.eyebrow { font-family: var(--f-mono); font-size: 1em; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 .8em; }
+.dark .eyebrow { color: var(--rust-lt); }
 
-.panel { background: var(--code-bg); color: var(--code-fg); border-radius: .7em; padding: .9em 1.2em; font-family: var(--f-mono); font-size: .9em; line-height: 1.45; white-space: pre; overflow-x: auto; }
-.panel .c { color: var(--code-dim); }
-.panel .k { color: var(--rust-lt); }
-.panel .s { color: #D9B58C; }
+/* content slide: two columns */
+.cs { display: grid; grid-template-columns: var(--a, 45fr) var(--b, 55fr); gap: 3.2em; width: 100%; height: 100%; padding: 3em 4.5em 3.6em; }
+.c35 { --a: 35fr; --b: 65fr; } .c40 { --a: 40fr; --b: 60fr; } .c45 { --a: 45fr; --b: 55fr; }
+.c50 { --a: 50fr; --b: 50fr; } .c55 { --a: 55fr; --b: 45fr; } .c60 { --a: 60fr; --b: 40fr; }
+.txt { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.txt h2 { font-size: 2.5em; margin-bottom: .7em; }
+.back { font-family: var(--f-mono); font-size: 1em; color: var(--muted); margin: 0 0 .6em; }
+.back::before { content: "\2190  "; color: var(--accent); }
+.pts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .7em; font-size: 1.25em; line-height: 1.38; color: var(--ink-2); }
+.pts li { padding-left: 1.1em; position: relative; }
+.pts li::before { content: ""; position: absolute; left: 0; top: .55em; width: .42em; height: .42em; border-radius: 50%; background: var(--accent); }
+.pts b { font-weight: 500; color: var(--ink); }
+.ex { margin-top: auto; padding-top: .8em; border-top: 1.5px solid var(--line); font-family: var(--f-mono); font-size: 1.05em; color: var(--muted); }
+.ex b { font-weight: 400; color: var(--accent-ink); }
 
-/* stop opener */
-.opener { padding: 4em 6em 5em; display: flex; flex-direction: column; justify-content: center; width: 100%; }
-.opener .num { font-family: var(--f-mono); font-size: 8em; line-height: .8; color: var(--accent); letter-spacing: -.04em; }
-.opener h2 { font-size: 3.8em; margin: .5em 0 .6em; max-width: 22ch; color: var(--night-ink); }
-.opener .prob { display: flex; gap: 1.2em; align-items: baseline; max-width: 62ch; font-size: 1.4em; line-height: 1.45; color: var(--night-2); }
-.opener .prob b { font-family: var(--f-mono); font-weight: 400; font-size: .7em; letter-spacing: .14em; text-transform: uppercase; color: var(--rust-lt); flex: none; }
+/* recorded run or code */
+.ph { border: 2px solid var(--line); border-radius: .8em; padding: 1em 1.1em; display: flex; flex-direction: column; gap: .7em; min-width: 0; min-height: 0; align-self: center; max-height: 100%; }
+.ph-tag { font-family: var(--f-mono); font-size: 1em; color: var(--muted); }
+.ph-tag b { font-weight: 400; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .08em; margin-right: .5em; }
+.panel { background: var(--code-bg); color: var(--code-fg); border-radius: .6em; padding: .85em 1em; font-family: var(--f-mono); font-size: 1em; line-height: 1.36; white-space: pre-wrap; overflow: hidden; margin: 0; }
+.panel .c { color: var(--code-dim); } .panel .k { color: var(--rust-lt); } .panel .s { color: #D9B58C; }
+.panel .g { color: #8FD1C2; } .panel .r { color: #F08A68; }
 
-/* title */
-.title-l { width: 56%; background: var(--night); color: var(--night-ink); padding: 4.5em 4em; display: flex; flex-direction: column; justify-content: center; }
-.title-l h1 { font-size: 4.4em; line-height: .98; letter-spacing: -.035em; }
-.title-l h1 em { font-family: var(--f-serif); font-weight: 400; font-style: italic; color: var(--accent); }
-.title-l p { font-size: 1.3em; color: var(--night-2); margin: 1.4em 0 0; max-width: 30ch; line-height: 1.45; }
-.title-r { flex: 1; padding: 4em 3.5em; display: flex; flex-direction: column; justify-content: center; gap: .5em; }
-.stopline { display: flex; gap: 1em; align-items: baseline; border-bottom: 1px solid var(--line); padding: .55em 0; font-size: 1.15em; }
-.stopline .n { font-family: var(--f-mono); color: var(--accent); width: 1.4em; }
-.stopline .d { margin-left: auto; font-family: var(--f-mono); font-size: .75em; color: var(--muted); }
-
-/* token bars */
-.bars { display: flex; flex-direction: column; gap: .45em; min-width: 16em; }
-.bar { display: flex; align-items: center; gap: .6em; font-family: var(--f-mono); }
-.bar i { display: block; height: 1.1em; background: var(--line); border-radius: .2em; }
+/* widgets */
+.stage { align-self: stretch; min-width: 0; border-radius: 1.1em; padding: 1.8em; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--chip) 45%, var(--paper)), var(--chip)); position: relative; }
+.src { font-family: var(--f-mono); font-size: 1em; color: var(--muted); margin-top: 1.1em; text-align: center; }
+.wc { background: var(--card); border-radius: .75em; box-shadow: var(--shadow); padding: .8em 1.1em; width: 100%; }
+.wc .h { font-weight: 500; color: var(--ink); }
+.wc .sub { color: var(--muted); }
+.wd { background: var(--ink); color: var(--paper); border-radius: .6em; padding: .45em 1em; font-weight: 500; box-shadow: var(--shadow); display: inline-flex; gap: .5em; align-items: center; }
+.wl { display: block; width: 2px; height: 1.3em; background: color-mix(in srgb, var(--accent) 45%, transparent); margin: .25em auto; }
+.badge { display: inline-block; background: var(--accent-soft); color: var(--accent-ink); border-radius: .4em; padding: .05em .5em; font-weight: 500; white-space: nowrap; }
+.badge.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.badge.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.badge.dim { background: var(--chip); color: var(--muted); }
+.tc { display: inline-block; font-family: var(--f-mono); background: var(--card); border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: .5em; padding: .2em .6em; color: var(--accent-ink); white-space: nowrap; }
+.chat { display: flex; flex-direction: column; gap: .6em; }
+.bub { border-radius: 1em; padding: .5em .9em; max-width: 86%; line-height: 1.35; }
+.bub.u { align-self: flex-end; background: var(--chip); }
+.bub.a { align-self: flex-start; background: color-mix(in srgb, var(--accent-soft) 75%, var(--card)); }
+.who { font-family: var(--f-mono); color: var(--muted); }
+.wrow { display: flex; align-items: center; gap: .7em; padding: .35em 0; }
+.wrow + .wrow { border-top: 1px solid var(--line); }
+.wrow .grow { flex: 1; min-width: 0; }
+.ck { flex: none; width: 1em; height: 1em; border-radius: 50%; background: color-mix(in srgb, var(--ok) 18%, transparent); border: 2px solid var(--ok); }
+.ck.no { background: transparent; border-color: var(--line); }
+.hstack { display: flex; gap: 1em; align-items: stretch; width: 100%; }
+.hstack > * { flex: 1; min-width: 0; }
+.vstack { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.stepn { font-family: var(--f-mono); color: var(--accent); margin-right: .4em; }
+.hot { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.ghost { background: transparent; box-shadow: none; border: 2px dashed var(--line); color: var(--muted); }
+.msg { display: flex; gap: .7em; align-items: baseline; background: var(--card); border-radius: .55em; box-shadow: var(--shadow); padding: .4em .8em; border-left: 5px solid var(--line); width: 100%; }
+.msg .r { font-family: var(--f-mono); color: var(--muted); width: 5.2em; flex: none; }
+.msg.sys { border-left-color: #7C68D6; } .msg.usr { border-left-color: var(--accent); }
+.msg.asst { border-left-color: var(--ok); } .msg.tool { border-left-color: #C9A227; }
+.msg.new { outline: 2.5px solid var(--accent); outline-offset: 1px; }
+.bars { display: flex; flex-direction: column; gap: .5em; width: 100%; }
+.bar { display: flex; align-items: center; gap: .7em; font-family: var(--f-mono); }
+.bar span { width: 7.5em; flex: none; }
+.bar i { display: block; height: 1.1em; background: var(--line); border-radius: .25em; }
 .bar.top i { background: var(--accent); }
-.bar span { width: 6.5em; }
+svg text { font-family: var(--f-sans); fill: var(--ink); }
+svg .mut { fill: var(--muted); }
+table.t { border-collapse: collapse; width: 100%; font-size: 1.05em; }
+table.t th, table.t td { text-align: left; padding: .4em .55em; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--f-mono); font-weight: 400; color: var(--muted); font-size: .95em; }
+table.t td.n { font-family: var(--f-mono); white-space: nowrap; }
+.bad { color: var(--bad); } .good { color: var(--ok); }
 
-/* nested loops */
-.ring { border: 1.5px solid var(--line); border-radius: 1.2em; padding: 1.6em 1.4em .9em; position: relative; display: flex; flex-direction: column; align-items: center; gap: .8em; }
-.ring > .rl { position: absolute; top: .45em; left: 1em; font-family: var(--f-mono); font-size: .78em; color: var(--muted); }
-.ring.core { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+/* part opener */
+.opener { padding: 4em 6em 5em; display: flex; flex-direction: column; justify-content: center; width: 100%; }
+.opener .num { font-family: var(--f-mono); font-size: 7em; line-height: .8; color: var(--accent); }
+.opener .eyebrow { margin-top: 1.4em; }
+.opener h2 { font-size: 4em; margin: 0 0 .55em; max-width: 22ch; color: var(--night-ink); }
+.opener .prob { font-size: 1.6em; line-height: 1.4; color: var(--night-2); max-width: 44ch; margin: 0; }
+
+/* title and agenda */
+.title-l { width: 52%; background: var(--night); color: var(--night-ink); padding: 4.5em 4em; display: flex; flex-direction: column; justify-content: center; }
+.title-l h1 { font-size: 5em; line-height: 1; }
+.title-l p { font-size: 1.45em; color: var(--night-2); margin: 1.2em 0 0; max-width: 26ch; line-height: 1.4; }
+.title-r { flex: 1; padding: 4em 3.5em; display: flex; flex-direction: column; justify-content: center; gap: 1em; font-size: 1.25em; color: var(--ink-2); }
+.title-r p { margin: 0; max-width: 30ch; }
+.kbd { font-family: var(--f-mono); background: var(--chip); border: 1px solid var(--line); border-radius: .25em; padding: 0 .35em; }
+.agenda { padding: 2.6em 5em 3.4em; width: 100%; display: flex; flex-direction: column; }
+.agenda h2 { font-size: 2.5em; }
+.agenda .sub { font-size: 1.3em; color: var(--ink-2); margin: .4em 0 .8em; }
+.arow { display: grid; grid-template-columns: 2.2em 1fr 9em 4em; gap: 1em; align-items: baseline; border-bottom: 1px solid var(--line); padding: .38em 0; font-size: 1.22em; }
+.arow .n { font-family: var(--f-mono); color: var(--accent); }
+.arow .x { font-family: var(--f-mono); color: var(--muted); font-size: .85em; }
+.arow .m { font-family: var(--f-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.arow.total { border-bottom: 0; color: var(--muted); }
 
 /* footer */
-.foot { position: absolute; left: 2.4em; bottom: 1.3em; font-family: var(--f-mono); font-size: .72em; color: var(--muted); pointer-events: none; }
-.dark .foot { color: var(--night-2); }
+.foot { position: absolute; left: 4.5em; bottom: 1.1em; font-family: var(--f-mono); font-size: 1em; color: var(--muted); pointer-events: none; }
 
 /* chrome */
 #chrome { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 20;
-  display: flex; align-items: center; gap: 4px; background: rgba(20,17,13,.78); border: 1px solid rgba(250,247,239,.14);
+  display: flex; align-items: center; gap: 4px; background: rgba(20,17,13,.8); border: 1px solid rgba(250,247,239,.14);
   border-radius: 999px; padding: 4px; font-family: var(--f-mono); color: #EDE6D6; font-size: 13px; opacity: .35; transition: opacity .2s; }
 #chrome:hover, #chrome:focus-within { opacity: 1; }
 #chrome button { font: inherit; color: inherit; background: transparent; border: 0; border-radius: 999px; padding: 6px 11px; cursor: pointer; }
@@ -135,884 +159,1290 @@ h2 { font-size: 2.6em; max-width: 30ch; }
 #chrome button:focus-visible { outline: 2px solid var(--rust-lt); outline-offset: 1px; }
 #chrome button[aria-pressed="true"] { background: rgba(224,108,67,.35); }
 #count { padding: 0 6px; min-width: 5.5em; text-align: center; font-variant-numeric: tabular-nums; }
-#notes { position: fixed; left: 0; right: 0; bottom: 0; height: 34vh; z-index: 15; background: #1D1A15; color: #EDE6D6;
-  border-top: 1px solid rgba(250,247,239,.16); padding: 18px 24px calc(60px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; font-size: 17px; line-height: 1.55; }
-#notes h3 { margin: 0 0 8px; font-family: var(--f-mono); font-weight: 400; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #E8825C; }
-#notes p { margin: 0; max-width: 95ch; }
+#notes-btn { display: none; }
 .notes-inline { display: none; }
+
+/* presenter window */
+#pv { display: none; }
+html.presenter body { background: #1D1A15; }
+html.presenter #viewport, html.presenter #chrome { display: none; }
+html.presenter #pv { display: grid; grid-template-rows: auto auto 1fr auto; gap: 18px; min-height: 100vh; padding: 24px 28px; color: #EDE6D6; font-family: var(--f-sans); }
+#pv .bar2 { display: flex; align-items: center; gap: 14px; font-family: var(--f-mono); font-size: 15px; color: #B8B0A2; }
+#pv .sp { flex: 1; }
+#pv button { font: inherit; color: #EDE6D6; background: rgba(250,247,239,.08); border: 1px solid rgba(250,247,239,.18); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+#pv-timer { font-size: 28px; color: #E8825C; font-variant-numeric: tabular-nums; }
+#pv-cur { font-size: 30px; font-weight: 500; margin: 0; }
+#pv-notes { font-size: 22px; line-height: 1.55; overflow-y: auto; max-width: 70ch; margin: 0; }
+#pv-next { font-family: var(--f-mono); font-size: 17px; color: #B8B0A2; border-top: 1px solid rgba(250,247,239,.16); padding-top: 12px; }
 
 /* flow mode: phones and narrow windows */
 html.flow body, html.flow #viewport { background: var(--paper); }
 html.flow #viewport { position: static; overflow: visible; }
 html.flow #stage { position: static; width: auto; height: auto; transform: none !important;
   padding: 12px max(16px, env(safe-area-inset-right, 0px)) 72px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
-html.flow .slide { position: relative; display: flex !important; flex-direction: column; width: auto; height: auto; font-size: 12.5px; border-radius: 12px; border: 1px solid var(--line); }
-html.flow .pad, html.flow .opener { padding: 2em 1.4em 1.6em; }
-html.flow h2 { font-size: 2em; }
-html.flow .opener h2 { font-size: 2.3em; }
+html.flow .slide { position: relative; display: flex !important; flex-direction: column; width: auto; height: auto; font-size: 13px; border-radius: 12px; border: 1px solid var(--line); scroll-margin-top: 12px; }
+html.flow .cs { display: flex; flex-direction: column; height: auto; padding: 2em 1.4em 1.4em; gap: 1.4em; }
+html.flow .ph { max-height: none; }
+html.flow .panel { overflow-x: auto; }
+html.flow .stage { padding: 1.2em; }
+html.flow .hstack { flex-direction: column; }
+html.flow .stage svg { width: 100%; height: auto; }
+html.flow .opener, html.flow .agenda { padding: 2em 1.4em 1.6em; }
 html.flow .opener .num { font-size: 4.5em; }
-html.flow .vis, html.flow .row { flex-direction: column; align-items: stretch; }
-html.flow .arrow { transform: rotate(90deg); }
-html.flow .runs { position: static; padding: 1.4em 1.4em 0; flex-wrap: wrap; }
+html.flow .opener h2 { font-size: 2.4em; }
 html.flow .title-l, html.flow .title-r { width: auto; padding: 2.4em 1.4em; }
-html.flow .title-l h1 { font-size: 2.8em; }
-html.flow .big { font-size: 3em; }
+html.flow .title-l h1 { font-size: 3em; }
+html.flow .arow { grid-template-columns: 2em 1fr 3em; }
+html.flow .arow .x { display: none; }
 html.flow .foot { position: static; padding: 0 1.4em 1.2em; }
-html.flow #notes, html.flow #prev, html.flow #next, html.flow #count { display: none; }
-html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1em 1.1em; border-radius: 8px; background: var(--chip); color: var(--ink-2); font-size: 13px; line-height: 1.55; }
-
-@media (prefers-reduced-motion: no-preference) { .slide.active .vis > * { animation: rise .35s ease-out both; } .slide.active .vis > *:nth-child(2) { animation-delay: .08s; } .slide.active .vis > *:nth-child(3) { animation-delay: .16s; } }
-@keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+html.flow #prev, html.flow #next, html.flow #count, html.flow #pv-btn { display: none; }
+html.flow #notes-btn { display: inline-block; }
+html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1em 1.1em; border-radius: 8px; background: var(--chip); color: var(--ink-2); font-size: 14px; line-height: 1.55; }
 
 @page { size: 1920px 1080px; margin: 0; }
 @media print {
   html, body { background: var(--paper); }
   #viewport { position: static; overflow: visible; }
   #stage { position: static; transform: none !important; width: 1920px; height: auto; padding: 0 !important; display: block !important; }
-  .slide { position: relative !important; display: flex !important; width: 1920px !important; height: 1080px !important; font-size: 22px !important; break-after: page; }
-  #chrome, #notes, .notes-inline { display: none !important; }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
+  .slide { position: relative !important; display: flex !important; width: 1920px !important; height: 1080px !important; font-size: 24px !important; break-after: page; }
+  #chrome, #pv, .notes-inline { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
 
 <div id="viewport"><div id="stage">
 
 <!-- ============ TITLE ============ -->
-<section class="slide" data-label="Title" data-speaker-notes="Welcome. For ninety minutes we grow one agent, from a single model call to a team of agents and an API. The examples run in the terminal beside these slides; the slides carry the ideas, and the pill in the top-right corner of each one names the example to run. Everything uses Harbor Bank, a bank that does not exist, so nothing you break is real. Each stop has the same shape: a problem, the idea that solves it, then the details and the code.">
+<section class="slide" data-label="Thinking in agents" data-speaker-notes="Welcome. For ninety minutes we build up one agent for a bank, one idea at a time. The slides carry the ideas. A few times I will switch to the terminal and run an example; the rest you can run later, and each example's README has its recorded output. Harbor Bank does not exist, so nothing you break is real.">
   <div class="title-l">
     <p class="eyebrow">Developer workshop · 90 minutes</p>
-    <h1>Thinking in agents: <em>beyond</em> the chat window</h1>
-    <p>Six problems at a fictional bank, each solved by adding one piece to the same agent.</p>
+    <h1>Thinking in agents</h1>
+    <p>One bank agent, built up in ten parts.</p>
   </div>
   <div class="title-r">
-    <p class="eyebrow">The six stops</p>
-    <div class="stopline"><span class="n">0</span>How a model works<span class="d">tokens · context</span></div>
-    <div class="stopline"><span class="n">1</span>Ask<span class="d">tools · the loop</span></div>
-    <div class="stopline"><span class="n">2</span>Documents<span class="d">shared state</span></div>
-    <div class="stopline"><span class="n">3</span>MCP Apps<span class="d">protocols · UI</span></div>
-    <div class="stopline"><span class="n">4</span>Knows you<span class="d">RAG · memory · skills</span></div>
-    <div class="stopline"><span class="n">5</span>A team<span class="d">multi-agent · A2A</span></div>
-    <div class="stopline"><span class="n">6</span>Agent API<span class="d">agent to code</span></div>
+    <p>Each part explains one idea and adds it to the same agent.</p>
+    <p>Every example runs with <span class="kbd">uv run workshop run &lt;id&gt;</span>. Harbor Bank is fictional.</p>
+    <p>Arrows move between slides. <span class="kbd">P</span> opens the presenter view.</p>
   </div>
 </section>
 
-<!-- ============ STOP 0 OPENER ============ -->
-<section class="slide dark" data-label="Stop 0: How a model works" data-stop="Stop 0 · Foundations" data-runs="1.1" data-speaker-notes="Start with a problem everyone can try. Ask the room: if I type 'what did I spend on travel last month?' into a chat model, what happens? Run 1.1 now. The model politely says it has no access to your account. The rest of the session explains why, and what we add so it can answer. First, four ideas about how a model works.">
+<!-- ============ AGENDA ============ -->
+<section class="slide" data-label="Agenda" data-speaker-notes="Here is the plan. Each part adds one thing to the same agent. Parts that teach an idea are questions. Parts where we build something start with Build or Turn. The example ids on the right match the folders in the repo. Part 0 is how a chat model works, because everything after it is a way of getting the right text into one model call.">
+  <div class="agenda">
+    <h2>Ten parts, ninety minutes</h2>
+    <p class="sub">Each part adds one thing to the same agent.</p>
+    <div class="arow"><span class="n">0</span><span>How does chat completion work?</span><span class="x">1.1</span><span class="m">8</span></div>
+    <div class="arow"><span class="n">1</span><span>What is an agent?</span><span class="x">1.2 · 1.3</span><span class="m">15</span></div>
+    <div class="arow"><span class="n">2</span><span>Build a chat agent</span><span class="x">1.5</span><span class="m">8</span></div>
+    <div class="arow"><span class="n">3</span><span>Build an agent that writes docs</span><span class="x">2</span><span class="m">8</span></div>
+    <div class="arow"><span class="n">4</span><span>What is MCP?</span><span class="x">3</span><span class="m">10</span></div>
+    <div class="arow"><span class="n">5</span><span>What is RAG?</span><span class="x">4.1</span><span class="m">8</span></div>
+    <div class="arow"><span class="n">6</span><span>Build an agent with memory</span><span class="x">4.2 · 4.3</span><span class="m">8</span></div>
+    <div class="arow"><span class="n">7</span><span>What is multi-agent?</span><span class="x">5.1 · 5.2 · 5.3</span><span class="m">10</span></div>
+    <div class="arow"><span class="n">8</span><span>Turn an agent into an API</span><span class="x">6</span><span class="m">6</span></div>
+    <div class="arow"><span class="n">9</span><span>How do you run agents safely?</span><span class="x">h1 · h2</span><span class="m">9</span></div>
+    <div class="arow total"><span></span><span>minutes</span><span></span><span class="m">90</span></div>
+  </div>
+</section>
+
+<!-- ============ PART 0 ============ -->
+<section class="slide dark" data-label="0 · How does chat completion work?" data-part="0 · How does chat completion work?" data-speaker-notes="Part 0. Ask the room: if I type 'what did I spend on travel last month?' into a chat model, what happens? Hold the answer. The next slides explain how one model call works, and the last one shows what the model actually said.">
   <div class="opener">
     <span class="num">00</span>
-    <h2>Ask a chatbot what you spent last month</h2>
-    <div class="prob"><b>Problem</b><span>The model has never seen your account.</span></div>
+    <p class="eyebrow">Part 0</p>
+    <h2>How does chat completion work?</h2>
+    <p class="prob">A chat model has never seen your bank account.</p>
   </div>
 </section>
 
-<!-- ============ TOKENS ============ -->
-<section class="slide" data-label="Next-token prediction" data-stop="Stop 0 · Foundations" data-speaker-notes="A language model is a function: give it a sequence of tokens, it returns a probability for every possible next token. Tokens are word pieces, about three quarters of a word on average. The runtime picks one token, appends it, and calls the function again. That repeat is inference. Temperature controls how often it picks a less likely token. The numbers here are illustrative, not from a real model. Two consequences: the model produces likely text, which is usually right and occasionally confidently wrong; and it has no way to look anything up on its own.">
-  <div class="pad">
-    <p class="eyebrow">How a model works · 1 of 4</p>
-    <h2>The model predicts one token at a time</h2>
-    <div class="vis">
-      <div class="node" style="font-size:1.3em;">“What did I spend on<span style="color:var(--accent);">▌</span>”</div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node inv" style="padding:1.2em 1.6em;font-size:1.3em;">model<small>f(tokens) → probabilities</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="col">
+<section class="slide" data-label="Text in, text out" data-part="0 · How does chat completion work?" data-speaker-notes="A model reads tokens, which are word pieces, and returns a probability for each possible next token. The runtime picks one, appends it, and asks again until the model emits a stop token. That whole reply is a chat completion. Temperature decides how often a less likely token is picked. The numbers in the bars are illustrative, not from a real model. Two consequences for today: the model produces likely text, which is usually right and sometimes confidently wrong, and it cannot run code or look anything up by itself.">
+  <div class="cs c50">
+    <div class="txt">
+      <h2>Text in, text out</h2>
+      <ul class="pts">
+        <li>A model reads <b>tokens</b>, word pieces of about three quarters of a word, and scores every possible next token.</li>
+        <li>The runtime picks one, appends it and asks again. The finished reply is a <b>chat completion</b>.</li>
+        <li><b>Temperature</b> sets how often a less likely token is picked.</li>
+        <li>Limit: it writes likely text. It cannot run code or look anything up.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc"><span class="who">prompt</span><div class="h" style="font-size:1.3em;margin-top:.2em;">What did I spend on<span style="color:var(--accent);">▌</span></div></div>
+      <span class="wl"></span>
+      <span class="wd">model · scores the next token</span>
+      <span class="wl"></span>
+      <div class="wc">
         <div class="bars">
-          <div class="bar top"><span>␣travel</span><i style="width:9em"></i>0.62</div>
-          <div class="bar"><span>␣groceries</span><i style="width:1.6em"></i>0.11</div>
-          <div class="bar"><span>␣dining</span><i style="width:1em"></i>0.07</div>
-          <div class="bar"><span>…</span><i style="width:.3em"></i></div>
-        </div>
-        <div class="lbl a">pick one, append, call again ↺</div>
-      </div>
-    </div>
-    <div class="defs">
-      <div><b>token</b>A word piece; about ¾ of an English word.</div>
-      <div><b>inference</b>Running the model, one token per step, until it stops.</div>
-      <div><b>temperature</b>How often a less likely token is picked.</div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ STATELESS ============ -->
-<section class="slide" data-label="Stateless" data-stop="Stop 0 · Foundations" data-speaker-notes="Second idea. The model keeps nothing between calls. It is a pure function. A chat feels continuous only because your program sends the entire conversation again on every call, as a list of messages with roles: system for instructions, user, assistant for its own earlier replies, and tool for results your code hands back. Look at the second call: it contains the first call plus two more messages. The list only grows. That is why long chats get slower and more expensive.">
-  <div class="pad">
-    <p class="eyebrow">How a model works · 2 of 4</p>
-    <h2>Every call resends the whole chat</h2>
-    <div class="vis" style="align-items:flex-end;">
-      <div class="col" style="width:20em;">
-        <div class="lbl">call 1</div>
-        <div class="node" style="border-left:5px solid var(--violet);text-align:left;">system<small>You are the Harbor Bank assistant…</small></div>
-        <div class="node hot" style="text-align:left;">user<small>What did I spend on travel?</small></div>
-      </div>
-      <div class="col" style="width:20em;">
-        <div class="lbl">call 2</div>
-        <div class="node" style="border-left:5px solid var(--violet);text-align:left;">system<small>You are the Harbor Bank assistant…</small></div>
-        <div class="node" style="text-align:left;">user<small>What did I spend on travel?</small></div>
-        <div class="node" style="text-align:left;border-left:5px solid var(--teal);">assistant<small>I can't see your account…</small></div>
-        <div class="node hot" style="text-align:left;">user<small>And in October?</small></div>
-      </div>
-      <div class="col" style="width:12em;align-self:center;">
-        <div class="big" style="font-size:3em;color:var(--accent);">f(list)</div>
-        <div class="lbl">same function, longer input</div>
-      </div>
-    </div>
-    <div class="defs">
-      <div><b>stateless</b>Nothing persists between calls.</div>
-      <div><b>role</b>system, user, assistant or tool, on every message.</div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ CONTEXT WINDOW ============ -->
-<section class="slide" data-label="Context window" data-stop="Stop 0 · Foundations" data-speaker-notes="Third idea. Whatever is in that list is the model's whole world for one reply: the context. It has a fixed maximum size, the context window, measured in tokens. If a fact is not in the window, the model does not know it. Everything we build today is a way of putting the right tokens into this window: instructions, earlier turns, retrieved documents, memory, and tool results. Anthropic calls this context engineering. More is not better: long contexts degrade attention, which people call context rot, and every token is paid for on every call.">
-  <div class="pad">
-    <p class="eyebrow">How a model works · 3 of 4</p>
-    <h2>The model only sees its context</h2>
-    <div class="vis">
-      <div class="box" style="width:30em;border-color:var(--ink);border-width:2px;">
-        <div class="t">context window · fixed size</div>
-        <div class="col">
-          <div class="node" style="text-align:left;border-left:5px solid var(--violet);">instructions<small>stop 0</small></div>
-          <div class="node" style="text-align:left;">conversation so far<small>stop 0</small></div>
-          <div class="node" style="text-align:left;border-left:5px solid var(--teal);">tool results<small>stop 1</small></div>
-          <div class="node" style="text-align:left;border-left:5px solid var(--teal);">retrieved documents · memory<small>stop 4</small></div>
-          <div class="node hot" style="text-align:left;">latest message</div>
+          <div class="bar top"><span>␣travel</span><i style="width:11em"></i>0.62</div>
+          <div class="bar"><span>␣groceries</span><i style="width:2em"></i>0.11</div>
+          <div class="bar"><span>␣dining</span><i style="width:1.3em"></i>0.07</div>
         </div>
       </div>
-      <div class="col" style="width:16em;">
-        <div class="node ghost">your bank's database</div>
-        <div class="node ghost">today's policy</div>
-        <div class="node ghost">last week's chat</div>
-        <div class="lbl">outside: invisible to the model</div>
-      </div>
-    </div>
-    <div class="defs">
-      <div><b>context window</b>The most tokens a model can read in one call.</div>
-      <div><b>context engineering</b>Choosing which tokens go in, for each call.</div>
-      <div><b>context rot</b>Quality drops as the window fills with noise.</div>
+      <span class="wl"></span>
+      <span class="badge">pick one, append, repeat</span>
+      <div class="src">illustrative numbers</div>
     </div>
   </div>
 </section>
 
-<!-- ============ SYSTEM PROMPT ============ -->
-<section class="slide" data-label="System prompt" data-stop="Stop 0 · Foundations" data-speaker-notes="Fourth idea. The system prompt is the first message, sent on every call: the agent's job description. Anthropic describes two ways to get it wrong. Too low, and you write brittle if-then rules for every case. Too high, and you give vague guidance that assumes context the model does not have. The right altitude names the role, the facts it needs such as today's date, the few rules that matter, and the shape of the answer. One lesson from this repo: smaller models skip soft advice like 'check your skills', so 4.3 names the exact first tool call.">
-  <div class="pad">
-    <p class="eyebrow">How a model works · 4 of 4</p>
-    <h2>The system prompt is the job description</h2>
-    <div class="vis" style="flex-direction:column;gap:1em;">
-      <div class="row" style="width:100%;max-width:62em;">
-        <div class="node" style="flex:1;">too rigid<small>if travel and November then…</small></div>
-        <div class="node hot" style="flex:1.3;">right altitude<small>role · facts · rules · answer format</small></div>
-        <div class="node" style="flex:1;">too vague<small>be a helpful bank assistant</small></div>
-      </div>
-      <div class="panel" style="max-width:62em;width:100%;white-space:pre-wrap;"><span class="c">role   </span> You are the Harbor Bank assistant, talking to a signed-in customer.
-<span class="c">facts  </span> Today is 2026-12-16.
-<span class="c">rules  </span> Answer from their real data using your tools, never from memory.
-<span class="c">format </span> Show totals in USD.</div>
+<section class="slide" data-label="Every call sends the whole list" data-part="0 · How does chat completion work?" data-speaker-notes="A call takes a list of messages, each with a role. System is the instructions, user is what the customer typed, assistant is the model's own earlier replies, and later tool for results your code hands back. The model keeps nothing between calls. A chat only feels continuous because your program sends the entire conversation again every time. Look at call 2: it is call 1 plus two more messages. The list only grows, which is why long chats get slower and more expensive. Example 1.1 makes exactly call 1.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">The reply is text. Here is how you ask for one.</p>
+      <h2>Every call sends the whole list</h2>
+      <ul class="pts">
+        <li>A call sends a list of <b>messages</b>. Each has a <b>role</b>: system, user, assistant or tool.</li>
+        <li>The model keeps nothing between calls. It is <b>stateless</b>.</li>
+        <li>A chat feels continuous because your code resends every earlier message.</li>
+        <li>Trade-off: each turn of a long chat costs more than the last.</li>
+      </ul>
     </div>
-    <div class="defs">
-      <div><b>system prompt</b>Instructions sent first on every call.</div>
-      <div><b>few-shot</b>One or two worked answers in the prompt that set the pattern.</div>
+    <div class="stage">
+      <div class="hstack">
+        <div class="vstack" style="gap:.5em;">
+          <span class="badge dim">call 1</span>
+          <div class="msg sys"><span class="r">system</span>You are the Harbor Bank assistant…</div>
+          <div class="msg usr"><span class="r">user</span>What did I spend on travel?</div>
+        </div>
+        <div class="vstack" style="gap:.5em;">
+          <span class="badge">call 2</span>
+          <div class="msg sys"><span class="r">system</span>You are the Harbor Bank assistant…</div>
+          <div class="msg usr"><span class="r">user</span>What did I spend on travel?</div>
+          <div class="msg asst new"><span class="r">assistant</span>I can't see your account…</div>
+          <div class="msg usr new"><span class="r">user</span>And in October?</div>
+        </div>
+      </div>
+      <div class="src">same function, longer input</div>
     </div>
   </div>
 </section>
 
-<!-- ============ STOP 1 ============ -->
-<section class="slide dark" data-label="Stop 1: Ask" data-stop="Stop 1 · Ask" data-runs="1.1|1.2" data-speaker-notes="Stop 1. We now know why 1.1 refused: the transactions are not in its context. The obvious fix is to paste every transaction into the prompt. Ask the room why that fails at a real bank: millions of rows, privacy, and the data changes every second. We need the model to ask for exactly the data it needs, when it needs it.">
+<section class="slide" data-label="The model only sees its context" data-part="0 · How does chat completion work?" data-speaker-notes="Whatever is in that list is the model's whole world for one reply. That is its context. The context window is the most tokens one call can hold. The system prompt is the first message: the role, facts such as today's date, and the rules. Anything outside the window the model cannot know. Everything we build today is a way to put the right text into this window: tool results, policy passages, memory. More is not better: a full window costs more and the model attends to it less well.">
+  <div class="cs c50">
+    <div class="txt">
+      <p class="back">The list is all the model gets.</p>
+      <h2>The model only sees its context</h2>
+      <ul class="pts">
+        <li>The <b>context</b> is everything in the list for one call.</li>
+        <li>The <b>context window</b> is the most tokens one call can hold.</li>
+        <li>The <b>system prompt</b> comes first: the role, facts such as today’s date, the rules.</li>
+        <li>Limit: anything outside the window, the model does not know. A fuller window also costs more.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="hstack" style="align-items:center;">
+        <div class="wc" style="flex:1.5;border:2.5px solid var(--ink);">
+          <div class="who" style="margin-bottom:.5em;">context window</div>
+          <div class="vstack" style="gap:.45em;">
+            <div class="msg sys"><span class="r">system</span>role · date · rules</div>
+            <div class="msg"><span class="r">earlier</span>the chat so far</div>
+            <div class="msg tool"><span class="r">added</span>tool results, documents</div>
+            <div class="msg usr"><span class="r">user</span>latest message</div>
+          </div>
+        </div>
+        <div class="vstack" style="gap:.5em;flex:1;">
+          <div class="wc ghost">bank database</div>
+          <div class="wc ghost">today’s card terms</div>
+          <div class="wc ghost">last week’s chat</div>
+          <span class="badge dim">outside: unseen</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="It can't see your data" data-part="0 · How does chat completion work?" data-speaker-notes="This is example 1.1, a system prompt and one question. The model refuses politely: it has no access to the account. That is the right answer. The transactions are in the bank's database and nothing put them in the context. With a weaker prompt a model may make up a number instead. The obvious fix is to paste every transaction into the prompt. At a real bank that fails: millions of rows, privacy, and data that changes every second. Part 1 lets the model ask for exactly the rows it needs. Live option: uv run workshop run 1.1, and point at the MODEL line.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">The transactions are outside the window.</p>
+      <h2>It can't see your data</h2>
+      <ul class="pts">
+        <li>The call holds a system prompt and one question. Nothing else.</li>
+        <li>The transactions live in the bank’s database, outside the context.</li>
+        <li>So the model says it can’t see them. A weaker prompt can make it guess a number.</li>
+        <li>Pasting every transaction in fails on size, privacy and freshness.</li>
+      </ul>
+      <div class="ex"><b>Example 1.1</b> · uv run workshop run 1.1</div>
+    </div>
+    <div class="stage">
+      <div class="wc chat">
+        <div class="bub u">What did I spend on travel last month?</div>
+        <div class="bub a">I don’t have access to your private account information or transaction history. To find out how much you spent on travel last month, please log into your Harbor Bank online banking or mobile app […]</div>
+      </div>
+      <span class="wl"></span>
+      <span class="wd">no data in the context</span>
+      <div class="src">gpt-4.1, recorded in examples/1_ask/README.md</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 1 ============ -->
+<section class="slide dark" data-label="1 · What is an agent?" data-part="1 · What is an agent?" data-speaker-notes="Part 1. The model can't see the account, and we can't paste the bank into the prompt. So we let the model ask for data. Six small steps: describe a function, let the model ask for it, run it, send the result back, repeat, and stop.">
   <div class="opener">
     <span class="num">01</span>
-    <h2>What if a customer could ask about their money?</h2>
-    <div class="prob"><b>Problem</b><span>You can't paste a bank's data into a prompt.</span></div>
+    <p class="eyebrow">Part 1</p>
+    <h2>What is an agent?</h2>
+    <p class="prob">You can't paste a whole bank into a prompt.</p>
   </div>
 </section>
 
-<section class="slide" data-label="Tool calling" data-stop="Stop 1 · Ask" data-runs="1.2" data-speaker-notes="The idea is tool calling, also called function calling. You describe a function to the model with a name, a description and a JSON Schema for the arguments. The model cannot run anything. It can only produce text, so instead of an answer it produces a structured request: call get_transactions with these arguments. Your code decides whether to run it, runs it, and appends the result as a tool message. Then the model answers from real rows: 997.40 dollars, hotel charged twice. Point at the middle column: permissions, logging and limits all live in your code, because the model never touches the bank. Run 1.2 and find the MODEL ASKS line.">
-  <div class="pad">
-    <p class="eyebrow">Stop 1 · Tool calling</p>
-    <h2>The model asks, your code runs the tool</h2>
-    <div class="vis">
-      <div class="col" style="width:17em;">
-        <div class="node inv">model</div>
-        <div class="panel" style="font-size:.78em;white-space:pre-wrap;">{"name": "get_transactions",
- "arguments": {
-   "since": "2026-11-01",
-   "category": "travel"}}</div>
+<section class="slide" data-label="A tool is a function you describe" data-part="1 · What is an agent?" data-speaker-notes="Step one. A tool is a function you describe to the model: a name, a description, and a JSON Schema for the arguments. JSON Schema is a standard way to say each argument's name and type and which are required. The card shows the real description from example 1.2. The model reads the description to decide when to use the tool and what to pass. Notice it lists the valid categories. In 1.4 the description only said optional category and the model invented Hotels, which matched nothing. The function itself stays in your program.">
+  <div class="cs c45">
+    <div class="txt">
+      <h2>A tool is a function you describe</h2>
+      <ul class="pts">
+        <li>You send a <b>name</b>, a <b>description</b> and a <b>JSON Schema</b>: each argument’s type and which are required.</li>
+        <li>The model reads the description to decide when to use it.</li>
+        <li>The function stays in your program. The model never runs it.</li>
+        <li>Limit: a vague description gets wrong arguments, such as a category that does not exist.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc" style="max-width:30em;">
+        <div class="wrow"><span class="tc">get_transactions</span><span class="grow"></span><span class="badge">tool</span></div>
+        <div class="wrow"><span class="sub">List the customer’s transactions between two dates, optionally for one category (groceries, dining, travel, …).</span></div>
+        <div class="wrow"><span class="mono grow">since</span><span class="sub mono">string · YYYY-MM-DD</span><span class="badge ok">required</span></div>
+        <div class="wrow"><span class="mono grow">until</span><span class="sub mono">string · YYYY-MM-DD</span><span class="badge dim">optional</span></div>
+        <div class="wrow"><span class="mono grow">category</span><span class="sub mono">string</span><span class="badge dim">optional</span></div>
       </div>
-      <div class="col"><div class="lbl a">request</div><div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div><div class="lbl">result</div></div>
-      <div class="col" style="width:17em;">
-        <div class="node hot">your code<small>permissions · logging · limits</small></div>
-        <div class="node">bank.get_transactions()</div>
-      </div>
-      <div class="col" style="width:15em;">
-        <div class="lbl">answer from 3 real rows</div>
-        <div class="big" style="font-size:3em;">$997.40</div>
-        <div class="lbl">hotel charged twice</div>
-      </div>
-    </div>
-    <div class="defs">
-      <div><b>tool call</b>Structured output asking your code to run a function.</div>
-      <div><b>JSON Schema</b>The typed description of a tool's arguments.</div>
-      <div><b>tool message</b>The result, appended to the context with role tool.</div>
+      <span class="wl"></span>
+      <span class="wd">sent with every call, as tools=[…]</span>
+      <div class="src">examples/1_ask/2_one_tool_call/main.py:19</div>
     </div>
   </div>
 </section>
 
-<section class="slide" data-label="The agent loop" data-stop="Stop 1 · Ask" data-runs="1.3|1.5" data-speaker-notes="1.2 made exactly one call. Now ask: compare my travel in November with October. That needs two lookups, and the model decides how many. So we put the tool call in a loop: call the model, run whatever it asks for, append the result, repeat until it answers in words. That loop is the definition of an agent Anthropic uses: a model using tools based on feedback from its environment, in a loop. The Hugging Face course calls the three phases thought, action, observation; the paper is ReAct. The step limit is the safety net. In 1.3 the whole loop is about fifteen lines of Python; open it while it runs.">
-  <div class="pad">
-    <p class="eyebrow">Stop 1 · The agent loop</p>
-    <h2>An agent is tool calls in a loop</h2>
-    <div class="vis">
-      <div class="node" style="width:11em;">goal<small>compare Nov with Oct</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="ring core" style="padding:2.2em 2em 1.2em;">
-        <span class="rl">repeat until it answers in words</span>
-        <div class="row">
-          <div class="node inv">think<small>model decides</small></div>
-          <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-          <div class="node hot">act<small>tool runs</small></div>
-          <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-          <div class="node">observe<small>result appended</small></div>
-        </div>
-        <div class="lbl">↺ max_steps stops a loop that never ends</div>
-      </div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node" style="width:11em;">answer<small>$684 → $997.40</small></div>
+<section class="slide" data-label="The model asks and your code runs it" data-part="1 · What is an agent?" data-speaker-notes="Step two, and one to see for real. With a tool in the call, the model can reply with a tool call instead of text: the function name and JSON arguments. It can still only write text; a tool call is structured text. Your code decides whether to run it. That is where permissions, logging and limits belong, because the model never touches the bank. This is example 1.2. Point at MODEL ASKS: it worked out the dates for last month from today's date in the system prompt. Then TOOL RETURNS is what our code got from the bank.">
+  <div class="cs c35">
+    <div class="txt">
+      <p class="back">The model now knows the tool exists.</p>
+      <h2>The model asks and your code runs it</h2>
+      <ul class="pts">
+        <li>The model can reply with a <b>tool call</b>: a function name and JSON arguments.</li>
+        <li>Your code checks it and runs the real function.</li>
+        <li>Permissions, logging and limits belong in that step.</li>
+      </ul>
+      <div class="ex"><b>Example 1.2</b> · uv run workshop run 1.2</div>
     </div>
-    <div class="defs">
-      <div><b>agent</b>A model choosing its own next tool call, in a loop.</div>
-      <div><b>ReAct</b>Reason, then act, then read the result; the pattern behind the loop.</div>
-      <div><b>step limit</b>The backstop when the model keeps asking.</div>
+    <div class="ph">
+      <div class="ph-tag"><b>Recorded run</b>1.2 · gpt-4.1 · examples/1_ask/README.md</div>
+<pre class="panel"><span class="k">MODEL ASKS:</span>  get_transactions({'since': '2026-11-01', 'until': '2026-11-30', 'category': 'travel'})
+<span class="k">TOOL RETURNS:</span>
+T-5012  2026-11-03  Casa Alfama Hotel, Lisbon      -451.20 USD  travel  (EUR 412.80)
+T-5013  2026-11-03  Casa Alfama Hotel, Lisbon      -451.20 USD  travel  (EUR 412.80)
+T-5018  2026-11-07  SkyBridge Airlines              -95.00 USD  travel  (seat upgrade)
+
+<span class="k">ANSWER:</span>      Last month, you spent a total of $997.40 on travel. This includes:</pre>
     </div>
   </div>
 </section>
 
-<section class="slide" data-label="Workflow or agent" data-stop="Stop 1 · Ask" data-speaker-notes="Before adding more, a design rule from Anthropic's Building Effective Agents: use the least autonomy that works. A workflow is a fixed path your code controls, with model calls at known steps. An agent lets the model choose the path. Agents handle open-ended tasks, at the price of cost, latency and predictability. Today's examples sit at different points on this line, and stop 6 moves a question back to the left: from agent to plain code.">
-  <div class="pad">
-    <p class="eyebrow">Stop 1 · Design rule</p>
-    <h2>Use the least autonomy that works</h2>
-    <div class="vis" style="flex-direction:column;">
-      <div class="row" style="width:100%;max-width:64em;">
-        <div class="node" style="flex:1;">plain code<small>you write every path</small></div>
-        <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        <div class="node" style="flex:1;">workflow<small>your code calls the model at fixed steps</small></div>
-        <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        <div class="node hot" style="flex:1;">agent<small>the model picks the next step</small></div>
-      </div>
-      <div class="row" style="width:100%;max-width:64em;justify-content:space-between;">
-        <div class="lbl">predictable · cheap · fast</div><div class="lbl a">flexible · slower · costs more</div>
-      </div>
+<section class="slide" data-label="Send the result back" data-part="1 · What is an agent?" data-speaker-notes="Step three. Where did that answer come from? The program appends two messages to the list: the model's own tool call, and a message with role tool holding the rows. tool_call_id links the result to the call it answers. Then it calls the model a second time with the longer list. Same function, longer input, as in part 0. The answer, 997.40 dollars, comes from real rows. Point at the duplicate hotel charge; it comes back in part 5. Code: examples/1_ask/2_one_tool_call/main.py lines 42 to 58.">
+  <div class="cs c40">
+    <div class="txt">
+      <p class="back">Your code has the rows. The model doesn't yet.</p>
+      <h2>Send the result back</h2>
+      <ul class="pts">
+        <li>Append the model’s tool call, then a message with role <b>tool</b> holding the result.</li>
+        <li><b>tool_call_id</b> links each result to the call it answers.</li>
+        <li>Call the model again with the longer list. It answers from real rows: $997.40.</li>
+        <li>Cost: two model calls for one question.</li>
+      </ul>
     </div>
-    <div class="defs">
-      <div><b>workflow</b>Model calls on a path your code defines.</div>
-      <div><b>autonomy</b>How much of the path the model chooses.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="Agents SDK" data-stop="Stop 1 · Ask" data-runs="1.4|1.5" data-speaker-notes="Run 1.4 in the background: it adds a memory file and a policy search to the same hand-written loop, a preview of stop 4. Then 1.5: the same agent in the OpenAI Agents SDK. Nothing new happens; the SDK owns the three pieces you wrote by hand. function_tool reads a Python function's name, type hints and docstring and writes the JSON Schema. Runner owns the loop. From here every example clones this agent and adds one thing, and uv run workshop explain prints exactly what each clone added.">
-  <div class="pad">
-    <p class="eyebrow">Stop 1 · The SDK</p>
-    <h2>The SDK runs the same loop</h2>
-    <div class="vis">
-      <div class="col" style="width:24em;">
-        <div class="lbl">by hand in 1.3</div>
-        <div class="node">system prompt</div><div class="node">JSON Schema</div><div class="node">while loop</div><div class="node ghost">copy the file</div>
-      </div>
-      <div class="col">
-        <div class="arrow" style="height:2.9em;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        <div class="arrow" style="height:2.9em;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        <div class="arrow" style="height:2.9em;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        <div class="arrow" style="height:2.9em;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      </div>
-      <div class="col" style="width:24em;">
-        <div class="lbl a">OpenAI Agents SDK in 1.5</div>
-        <div class="node hot mono">Agent(instructions=…)</div><div class="node hot mono">function_tool(fn)</div><div class="node hot mono">Runner.run(agent, q)</div><div class="node hot mono">agent.clone(tools=…)</div>
-      </div>
-    </div>
-    <div class="defs">
-      <div><b>Runner</b>The SDK's agent loop, with tracing and limits.</div>
-      <div><b>clone</b>A copy of an agent with one thing changed; every later stop starts here.</div>
+    <div class="ph">
+      <div class="ph-tag"><b>Message list</b>after call 1 · examples/1_ask/2_one_tool_call/main.py:56</div>
+      <div class="msg sys"><span class="r">system</span>You are the Harbor Bank assistant… Today is 2026-12-16.</div>
+      <div class="msg usr"><span class="r">user</span>What did I spend on travel last month?</div>
+      <div class="msg asst new"><span class="r">assistant</span><span class="mono">tool_calls: [{"id": "call_…", "function": {"name": "get_transactions", "arguments": "{\"since\": \"2026-11-01\", \"until\": \"2026-11-30\", \"category\": \"travel\"}"}}]</span></div>
+      <div class="msg tool new"><span class="r">tool</span><span class="mono">tool_call_id: "call_…"<br>T-5012  2026-11-03  Casa Alfama Hotel, Lisbon  -451.20 USD<br>T-5013  2026-11-03  Casa Alfama Hotel, Lisbon  -451.20 USD<br>T-5018  2026-11-07  SkyBridge Airlines  -95.00 USD</span></div>
+      <div class="msg asst"><span class="r">assistant</span>Last month, you spent a total of $997.40 on travel.</div>
     </div>
   </div>
 </section>
 
-<!-- ============ STOP 2 ============ -->
-<section class="slide dark" data-label="Stop 2: Documents" data-stop="Stop 2 · Documents" data-runs="2" data-speaker-notes="Stop 2. Ask an assistant for a monthly report and you get a wall of text in the chat. Ask for one change and it regenerates the whole thing, and your edits are lost. The work lives in the transcript. Run 2 and open localhost 8765.">
-  <div class="opener">
-    <span class="num">02</span>
-    <h2>What if it wrote the document with you?</h2>
-    <div class="prob"><b>Problem</b><span>In chat, every edit rewrites the whole answer.</span></div>
-  </div>
-</section>
-
-<section class="slide" data-label="Shared state" data-stop="Stop 2 · Documents" data-runs="2" data-speaker-notes="The idea: move the work out of the transcript into shared state that both you and the agent edit. The document is an object on the server. The agent gets one small tool per editing verb, and its prompt says read first, then make the smallest edit. 12-factor agents calls this unifying execution state with business state: the document is both. Demo: build the November report, then ask it to move unusual charges to the top and shorten the summary. Watch the tool chips: read_document, move_section, replace_text. Only the changed sections redraw. Keep an eye on the numbers in the report; we come back to them in stop 5.">
-  <div class="pad">
-    <p class="eyebrow">Stop 2 · Shared state</p>
-    <h2>You and the agent edit one document</h2>
-    <div class="vis">
-      <div class="node" style="width:10em;">you<small>type · select · ask</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="box hot" style="width:18em;">
-        <div class="t">document · on the server</div>
-        <div class="col"><div class="node" style="text-align:left;">Summary <small>v3</small></div><div class="node" style="text-align:left;">Unusual charges <small>v1</small></div><div class="node" style="text-align:left;">Travel <small>v2</small></div></div>
-      </div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div>
-      <div class="col" style="width:15em;">
-        <div class="node inv">agent</div>
-        <div class="row wrap" style="gap:.35em;justify-content:center;"><span class="chip">read_document</span><span class="chip">write_section</span><span class="chip">replace_text</span><span class="chip">move_section</span></div>
-      </div>
+<section class="slide" data-label="Repeat until no tool is asked" data-part="1 · What is an agent?" data-speaker-notes="Step four, and the code to read slowly. 1.2 allowed exactly one tool call. A question like compare November with October needs two. So put the call in a loop. If the reply has tool calls, run each one, append the results, and go round again. If it has none, that reply is the answer. That loop is the agent. Simon Willison's definition fits: an agent runs tools in a loop to achieve a goal. Example 1.3 is this file; in its chat, ask it to compare two months and you see two STEP lines.">
+  <div class="cs c40">
+    <div class="txt">
+      <p class="back">1.2 allowed one tool call. Some questions need more.</p>
+      <h2>Repeat until no tool is asked</h2>
+      <ul class="pts">
+        <li>Call the model in a loop.</li>
+        <li>Reply has tool calls: run each, append the results, go round again.</li>
+        <li>Reply has none: that reply is the answer.</li>
+        <li>This loop is the <b>agent</b>: a model running tools in a loop toward a goal.</li>
+      </ul>
+      <div class="ex"><b>Example 1.3</b> · uv run workshop run 1.3</div>
     </div>
-    <div class="defs">
-      <div><b>shared state</b>The artifact both sides edit, separate from the chat.</div>
-      <div><b>read before write</b>The agent reads the current version before it edits.</div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ STOP 3 ============ -->
-<section class="slide dark" data-label="Stop 3: MCP Apps" data-stop="Stop 3 · MCP Apps" data-runs="3" data-speaker-notes="Stop 3. So far the tools live inside our Python file. Your customers and staff use other assistants: VS Code Copilot, Claude, ChatGPT. Without a standard, each assistant needs its own integration for each of your tools. And a tool that only returns text is a poor way to review twelve transactions and pick one to dispute.">
-  <div class="opener">
-    <span class="num">03</span>
-    <h2>What if the bank's tools worked in any assistant, with their own screens?</h2>
-    <div class="prob"><b>Problem</b><span>Each assistant needs its own integration for each tool.</span></div>
-  </div>
-</section>
-
-<section class="slide" data-label="Why a protocol" data-stop="Stop 3 · MCP Apps" data-speaker-notes="This is the usual way to motivate a protocol. Without one, M assistants times N tools means M times N integrations. With a shared protocol each side implements it once: M plus N. The Model Context Protocol is that standard for giving models tools and data. USB and the Language Server Protocol solved the same problem.">
-  <div class="pad">
-    <p class="eyebrow">Stop 3 · Why a protocol</p>
-    <h2>MCP cuts M × N integrations to M + N</h2>
-    <div class="vis" style="gap:5em;">
-      <div class="col" style="align-items:center;">
-        <svg viewBox="0 0 300 220" style="width:20em;" aria-hidden="true"><g stroke="var(--line)" stroke-width="2">
-          <line x1="40" y1="40" x2="260" y2="40"/><line x1="40" y1="40" x2="260" y2="110"/><line x1="40" y1="40" x2="260" y2="180"/>
-          <line x1="40" y1="110" x2="260" y2="40"/><line x1="40" y1="110" x2="260" y2="110"/><line x1="40" y1="110" x2="260" y2="180"/>
-          <line x1="40" y1="180" x2="260" y2="40"/><line x1="40" y1="180" x2="260" y2="110"/><line x1="40" y1="180" x2="260" y2="180"/></g>
-          <g fill="var(--ink)"><circle cx="40" cy="40" r="12"/><circle cx="40" cy="110" r="12"/><circle cx="40" cy="180" r="12"/></g>
-          <g fill="var(--accent)"><circle cx="260" cy="40" r="12"/><circle cx="260" cy="110" r="12"/><circle cx="260" cy="180" r="12"/></g></svg>
-        <div class="big" style="font-size:2.4em;">9</div><div class="lbl">custom integrations</div>
-      </div>
-      <div class="col" style="align-items:center;">
-        <svg viewBox="0 0 300 220" style="width:20em;" aria-hidden="true"><g stroke="var(--line)" stroke-width="2">
-          <line x1="40" y1="40" x2="150" y2="110"/><line x1="40" y1="110" x2="150" y2="110"/><line x1="40" y1="180" x2="150" y2="110"/>
-          <line x1="260" y1="40" x2="150" y2="110"/><line x1="260" y1="110" x2="150" y2="110"/><line x1="260" y1="180" x2="150" y2="110"/></g>
-          <rect x="118" y="92" width="64" height="36" rx="8" fill="var(--accent)"/><text x="150" y="116" text-anchor="middle" font-family="Ubuntu Mono, monospace" font-size="18" fill="#fff">MCP</text>
-          <g fill="var(--ink)"><circle cx="40" cy="40" r="12"/><circle cx="40" cy="110" r="12"/><circle cx="40" cy="180" r="12"/></g>
-          <g fill="var(--accent)"><circle cx="260" cy="40" r="12"/><circle cx="260" cy="110" r="12"/><circle cx="260" cy="180" r="12"/></g></svg>
-        <div class="big" style="font-size:2.4em;">6</div><div class="lbl">one implementation per side</div>
-      </div>
-    </div>
-    <div class="defs">
-      <div><b>MCP</b>Model Context Protocol: one standard for exposing tools and data to models.</div>
-      <div><b>assistants · tools</b><span style="color:var(--ink);">●</span> assistants on the left, <span style="color:var(--accent);">●</span> tool servers on the right.</div>
+    <div class="ph">
+      <div class="ph-tag"><b>Code</b>examples/1_ask/3_agent_loop/main.py:49-66</div>
+<pre class="panel"><span class="k">def</span> agent_turn(messages: list, max_steps: int = 5) -> None:
+    <span class="k">for</span> step <span class="k">in</span> range(1, max_steps + 1):
+        response = llm.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS)
+        message = response.choices[0].message
+        messages.append(message)
+        <span class="k">if not</span> message.tool_calls:
+            print(<span class="s">"ANSWER:"</span>, message.content)
+            <span class="k">return</span>
+        <span class="k">for</span> call <span class="k">in</span> message.tool_calls:
+            args = json.loads(call.function.arguments)
+            print(f<span class="s">"STEP {step}: model calls {call.function.name}({args})"</span>)
+            output = bank.get_transactions(**args)
+            messages.append({<span class="s">"role"</span>: <span class="s">"tool"</span>, <span class="s">"tool_call_id"</span>: call.id, <span class="s">"content"</span>: output})
+    print(<span class="s">"Stopped: hit the step limit."</span>)</pre>
     </div>
   </div>
 </section>
 
-<section class="slide" data-label="MCP architecture" data-stop="Stop 3 · MCP Apps" data-runs="3" data-speaker-notes="The vocabulary from the MCP docs. The host is the app the person uses. Inside it, one client per server holds a session. A server exposes three kinds of thing: tools the model can call, resources it can read, and prompts the person can pick. Messages are JSON-RPC, carried over stdio for a local process or HTTP for a remote one. Our server.py registers the same plain bank functions from stop 1; MCP reads their type hints the way function_tool did. Run 3: the agent lists four tools, then answers over MCP.">
-  <div class="pad">
-    <p class="eyebrow">Stop 3 · MCP</p>
-    <h2>Hosts reach servers through clients</h2>
-    <div class="vis">
-      <div class="box" style="width:22em;">
-        <div class="t">host · VS Code, Claude, a web page</div>
-        <div class="col"><div class="node inv">model</div><div class="row"><div class="node" style="flex:1;">client</div><div class="node" style="flex:1;">client</div></div></div>
-      </div>
-      <div class="col"><div class="lbl">JSON-RPC</div><div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12h16M14 6l6 6-6 6M10 6l-6 6 6 6"/></svg></div><div class="lbl">stdio · HTTP</div></div>
-      <div class="col" style="width:22em;">
-        <div class="node hot" style="text-align:left;">Harbor Bank server<small>tools: get_transactions · open_dispute · show_spending</small></div>
-        <div class="node" style="text-align:left;">another server<small>tools · resources · prompts</small></div>
-      </div>
+<section class="slide" data-label="Every loop needs a stopping rule" data-part="1 · What is an agent?" data-speaker-notes="Step five. The loop on the last slide has two exits. The normal one: the model stops asking for tools. The safety one: max_steps. Without it a confused model can ask for tools forever, and every round is a paid model call. In example 1.3, set max_steps to 1 at main.py line 49 and ask the same question: the loop prints Stopped: hit the step limit, and gives no answer. In production you also cap time and cost.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">The loop has two ways out.</p>
+      <h2>Every loop needs a stopping rule</h2>
+      <ul class="pts">
+        <li>Normal exit: the model stops asking for tools and answers.</li>
+        <li>Safety exit: <b>max_steps</b> caps the rounds. 1.3 allows five.</li>
+        <li>Why: a confused model can loop forever, and every round is a paid call.</li>
+        <li>Production agents also cap time and cost.</li>
+      </ul>
     </div>
-    <div class="defs">
-      <div><b>host</b>The app the person uses; it owns the model and the clients.</div>
-      <div><b>tool · resource · prompt</b>Something to call · to read · to pick.</div>
-      <div><b>JSON-RPC</b>Request and response messages in JSON, with ids.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="MCP Apps" data-stop="Stop 3 · MCP Apps" data-runs="host :8767" data-speaker-notes="MCP Apps adds a screen. show_spending is an ordinary tool whose metadata points at a ui:// resource, a small HTML page. A host that supports it fetches the page and renders it in a sandboxed iframe, with a content security policy built from the domains the server declares. The card never talks to the server directly: it posts a message to the host, and the host decides whether to forward a tools/call. Pressing Dispute involves no model at all. Demo: run the host page with uv run python examples/3_mcp_apps/host/server.py, open 8767, press Dispute on the second Casa Alfama charge and watch the message log. A client without MCP Apps gets the same data as text.">
-  <div class="pad">
-    <p class="eyebrow">Stop 3 · MCP Apps</p>
-    <h2>A tool can bring its own screen</h2>
-    <div class="vis">
-      <div class="node" style="width:12em;">show_spending<small>_meta.ui.resourceUri</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="box" style="width:26em;">
-        <div class="t">host</div>
-        <div class="box hot" style="padding:.8em;">
-          <div class="t">sandboxed iframe · ui://bank/spending.html</div>
-          <div class="row" style="justify-content:space-between;"><span>Casa Alfama Hotel · $451.20</span><span class="chip" style="background:var(--accent);color:#fff;border-color:var(--accent);">Dispute</span></div>
-        </div>
-        <div class="lbl a" style="margin-top:.6em;">postMessage ↓ host decides ↓</div>
-      </div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node inv" style="width:12em;">tools/call<small>open_dispute · no model</small></div>
-    </div>
-    <div class="defs">
-      <div><b>sandbox</b>An iframe with no access to the host page or its cookies.</div>
-      <div><b>CSP</b>Content Security Policy: the only domains the card may load from.</div>
-      <div><b>postMessage</b>The browser's message channel between frame and host.</div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ STOP 4 ============ -->
-<section class="slide dark" data-label="Stop 4: Knows you" data-stop="Stop 4 · Knows you" data-runs="4.1" data-speaker-notes="Stop 4. Ask the room: by when can I dispute a card charge? The model will answer confidently from what it learned in training, which is public text from before its cutoff. It has never seen this bank's terms, and the terms changed in October. It also forgets the customer the moment the conversation ends.">
-  <div class="opener">
-    <span class="num">04</span>
-    <h2>What if it knew today's policy and remembered you?</h2>
-    <div class="prob"><b>Problem</b><span>The model doesn't know your current policies and forgets each customer.</span></div>
-  </div>
-</section>
-
-<section class="slide" data-label="Three answers" data-stop="Stop 4 · Knows you" data-speaker-notes="The fixtures make the problem concrete: three documents give three deadlines for the same dispute. The old card terms say 60 days from the statement. The current ones, since October, say 120 days from the transaction. A forum post says 30 days. A model guessing from memory could produce any of them. We need the right document in the context, and a rule for which document wins.">
-  <div class="pad">
-    <p class="eyebrow">Stop 4 · The problem</p>
-    <h2>Three documents give three deadlines</h2>
-    <div class="vis">
-      <div class="node" style="width:17em;padding:1.2em;"><div class="big" style="font-size:3em;color:var(--muted);">60 days</div><small>Card Terms v3 · 2024 · superseded</small></div>
-      <div class="node hot" style="width:17em;padding:1.2em;"><div class="big" style="font-size:3em;">120 days</div><small>Card Terms v4 · Oct 2026 · current</small></div>
-      <div class="node ghost" style="width:17em;padding:1.2em;"><div class="big" style="font-size:3em;">30 days</div><small>forum post · unverified</small></div>
-    </div>
-    <div class="defs">
-      <div><b>training cutoff</b>The date the model's knowledge stops.</div>
-      <div><b>grounding</b>Answering from documents supplied at run time.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="RAG" data-stop="Stop 4 · Knows you" data-runs="4.1" data-speaker-notes="Retrieval-augmented generation, in plain terms: look it up, then answer. In 4.1 retrieval is another tool, search_policies, so the agent loop decides when to search. Passages come back with a title and a date; the prompt says the newest current bank document wins, forums are unverified, and every claim cites title and date. Run 4.1: it finds Card Terms v4 and works out March 3, 2027. search_policies is ten lines of keyword counting; the next slide shows what production uses.">
-  <div class="pad">
-    <p class="eyebrow">Stop 4 · Retrieval</p>
-    <h2>Look it up, then answer</h2>
-    <div class="vis">
-      <div class="node" style="width:11em;">question<small>by when can I dispute?</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node hot" style="width:11em;">retrieve<small>search_policies</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node" style="width:12em;">augment<small>passages + dates in context</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node inv" style="width:15em;">generate<small>March 3, 2027 [Card Terms v4, 2026-10-01]</small></div>
-    </div>
-    <div class="defs">
-      <div><b>RAG</b>Retrieval-augmented generation: retrieve, add to context, generate.</div>
-      <div><b>citation</b>The source and date beside each claim, so a person can check it.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="Retrieval steps" data-stop="Stop 4 · Knows you" data-speaker-notes="Retrieval improves in steps. Keyword search, usually BM25, matches exact words: good for an error code, bad for 'how long do I have to complain'. Embeddings turn each chunk into a vector so similar meanings sit close together. Hybrid search combines both and a reranker reorders the top results. Agentic retrieval lets the agent search, read and search again. The numbers are from Anthropic's contextual retrieval post: retrieval failures fell 35, 49 and 67 percent as each step was added. Same post: if the whole knowledge base fits in about 200 thousand tokens, skip retrieval and put it all in the prompt. The workshop sits on the first step on purpose, because seven short files need nothing more.">
-  <div class="pad">
-    <p class="eyebrow">Stop 4 · Retrieval in production</p>
-    <h2>Search quality improves in steps</h2>
-    <div class="vis" style="align-items:flex-end;gap:.8em;">
-      <div class="node hot" style="width:13em;height:6em;">keyword · BM25<small>this workshop</small></div>
-      <div class="node" style="width:13em;height:8.5em;">+ embeddings<small>−35% failures</small></div>
-      <div class="node" style="width:13em;height:11em;">+ hybrid with BM25<small>−49%</small></div>
-      <div class="node" style="width:13em;height:13.5em;">+ rerank<small>−67%</small></div>
-      <div class="node inv" style="width:13em;height:16em;">agentic<small>search, read, search again</small></div>
-    </div>
-    <div class="defs">
-      <div><b>embedding</b>A vector that places text by meaning.</div>
-      <div><b>chunk</b>A passage cut from a longer document, indexed on its own.</div>
-      <div><b>reranker</b>A model that reorders the top results for the question.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="Memory" data-stop="Stop 4 · Knows you" data-runs="4.2" data-speaker-notes="Memory applies the same idea to the customer. Short-term memory is the message list: one conversation. Long-term memory is a store outside the model. In 4.2 a remember tool writes to SQLite, and the instructions are a function that reads the store at the start of every run, so saved facts are in the prompt before the model decides anything. A 'call recall first' tool is unreliable because smaller models skip it. Run 4.2: conversation two is a fresh run and still knows the house-deposit goal. Then the hard parts in a bank: stale facts, keeping one customer's memory out of another's prompt, letting the customer see and delete it, and prompt size.">
-  <div class="pad">
-    <p class="eyebrow">Stop 4 · Memory</p>
-    <h2>Memory is a database the prompt reads</h2>
-    <div class="vis">
-      <div class="box" style="width:15em;"><div class="t">run 1</div><div class="node">“saving $40k by Dec 2027”</div></div>
-      <div class="col"><div class="lbl a">remember()</div><div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
-      <div class="node hot" style="width:12em;padding:1.4em;">store<small>SQLite · keyed by name</small></div>
-      <div class="col"><div class="lbl a">instructions()</div><div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
-      <div class="box" style="width:15em;"><div class="t">run 2 · new conversation</div><div class="node">prompt already holds the goal</div></div>
-    </div>
-    <div class="row wrap" style="justify-content:center;gap:.5em;margin-bottom:1.2em;"><span class="lbl">hard parts:</span><span class="chip">stale facts</span><span class="chip">one customer only</span><span class="chip">consent to keep</span><span class="chip">prompt size</span></div>
-    <div class="defs">
-      <div><b>short-term</b>The message list; gone when the conversation ends.</div>
-      <div><b>long-term</b>Outside the model; only what was saved.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="Skills" data-stop="Stop 4 · Knows you" data-runs="4.3" data-speaker-notes="Memory keeps facts; a skill keeps a procedure. Anthropic describes skills as an onboarding guide for a new hire, loaded by progressive disclosure: only each skill's name and one-line description sit in the prompt; the agent reads the full SKILL.md when a task matches, and any linked file only if needed. That keeps the context small however many skills exist. 4.3 adds a learning loop: the agent disputes both copies of a duplicate charge, the customer corrects it, the correction is saved as a SKILL.md, and a new conversation reads it and opens one dispute. In production a person reviews a new skill before it is trusted.">
-  <div class="pad">
-    <p class="eyebrow">Stop 4 · Skills</p>
-    <h2>Skills load only when needed</h2>
-    <div class="vis">
-      <div class="ring" style="width:36em;">
-        <span class="rl">level 3 · linked files · read if needed</span>
-        <div class="ring" style="width:30em;">
-          <span class="rl">level 2 · SKILL.md body · read when the task matches</span>
-          <div class="ring core" style="width:24em;">
-            <span class="rl">level 1 · always in the prompt</span>
-            <div class="node mono" style="font-size:.9em;">card-dispute-procedure: use for any card dispute</div>
-          </div>
-        </div>
-      </div>
-      <div class="col" style="width:16em;">
-        <div class="node">customer corrects<small>dispute only the extra copy</small></div>
-        <div class="arrow" style="transform:rotate(90deg);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        <div class="node hot">saved as SKILL.md<small>next conversation follows it</small></div>
-      </div>
-    </div>
-    <div class="defs">
-      <div><b>progressive disclosure</b>Load detail in levels, only as it becomes relevant.</div>
-      <div><b>learning loop</b>A correction changes what the system does next time.</div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ STOP 5 ============ -->
-<section class="slide dark" data-label="Stop 5: A team" data-stop="Stop 5 · A team" data-runs="5.1" data-speaker-notes="Stop 5. Keep adding tools and rules to one agent and it gets harder to steer: dispute rules sit next to fraud rules, and the model chooses from a long tool list every turn. Some steps would also be faster in parallel. The stop 2 report also got a total wrong.">
-  <div class="opener">
-    <span class="num">05</span>
-    <h2>What if a team of agents handled it?</h2>
-    <div class="prob"><b>Problem</b><span>One agent with every rule and tool is hard to steer.</span></div>
-  </div>
-</section>
-
-<section class="slide" data-label="Three team shapes" data-stop="Stop 5 · A team" data-runs="5.1|5.2" data-speaker-notes="The SDK supports three shapes. A handoff passes control: the front desk transfers to a specialist, which answers the customer directly. In the SDK a handoff appears to the model as a tool named transfer_to_disputes, so routing is the same decision as calling a tool. Agents as tools keep a manager in charge: it calls specialists like functions and writes the final answer. Parallel fan-out runs independent agents at once with asyncio.gather and joins the results. Each specialist has a short prompt and only the tools its job needs. Run 5.1 for handoffs; 5.2 fans out one writer per section.">
-  <div class="pad">
-    <p class="eyebrow">Stop 5 · Multi-agent</p>
-    <h2>Three ways to split work between agents</h2>
-    <div class="vis" style="gap:3em;">
-      <div class="col" style="align-items:center;width:18em;">
-        <div class="node inv">front desk</div><div class="lbl a">transfer_to_disputes ↓</div><div class="node hot">Disputes<small>answers the customer</small></div>
-        <div class="lbl" style="margin-top:.6em;">handoff · 5.1</div>
-      </div>
-      <div class="col" style="align-items:center;width:18em;">
-        <div class="node inv">manager</div><div class="lbl">↓ call · ↑ return</div><div class="row"><div class="node">agent</div><div class="node">agent</div></div>
-        <div class="lbl" style="margin-top:.6em;">agents as tools</div>
-      </div>
-      <div class="col" style="align-items:center;width:20em;">
-        <div class="node inv">Editor</div><div class="lbl">↓ asyncio.gather ↓</div><div class="row"><div class="node">writer</div><div class="node">writer</div><div class="node">writer</div></div><div class="lbl">↓ join ↓</div><div class="node">report</div>
-        <div class="lbl" style="margin-top:.6em;">parallel fan-out · 5.2</div>
-      </div>
-    </div>
-    <div class="defs">
-      <div><b>handoff</b>Control moves to another agent, which replies directly.</div>
-      <div><b>fan-out / fan-in</b>Start independent runs together, then combine them.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="Check in code" data-stop="Stop 5 · A team" data-runs="5.2" data-speaker-notes="A hallucination is plausible text that is false. Models are good at prose and unreliable at adding up. Here is a real one from a recorded 5.2 run: the summary writer said 2,495.73; Python says 2,493.73. You cannot prompt this away reliably, because the model would be checking itself. So the Editor calls check_numbers, a plain Python function that recomputes November's totals in Decimal and lists every amount that disagrees. The Editor fixes each with replace_text. Anthropic calls this shape evaluator-optimizer; here the evaluator is code, so its result does not depend on how the model words things. Run 5.2, ask for the report with your writers and a number check, then open the check result chip.">
-  <div class="pad">
-    <p class="eyebrow">Stop 5 · Verification</p>
-    <h2>Check the numbers in code</h2>
-    <div class="vis">
-      <div class="node inv" style="width:12em;">writers<small>draft sections</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="box" style="width:24em;text-align:center;">
-        <div class="t">check_numbers() · Python · Decimal</div>
-        <div class="row" style="justify-content:center;gap:1.4em;">
-          <div><div class="lbl">model wrote</div><div class="big strike" style="font-size:2.2em;">$2,495.73</div></div>
-          <div><div class="lbl">code says</div><div class="big good" style="font-size:2.2em;">$2,493.73</div></div>
-        </div>
-      </div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node hot" style="width:12em;">Editor fixes<small>replace_text ↺ check again</small></div>
-    </div>
-    <div class="defs">
-      <div><b>hallucination</b>Fluent text that is wrong.</div>
-      <div><b>evaluator-optimizer</b>Generate, evaluate, fix, repeat.</div>
-      <div><b>deterministic check</b>Code that gives the same verdict every time.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="A2A" data-stop="Stop 5 · A team" data-runs="5.3" data-speaker-notes="Handoffs work inside one program. Between companies you cannot share prompts, tools or data. The agent-to-agent protocol, A2A, lets opaque agents talk: each publishes an agent card, a JSON description of its name, endpoint and skills, at a well-known URL. The client reads the card, then sends plain-language messages. In 5.3 the merchant's bank, Meridian, runs its own agent on port 8768. Before opening a dispute, our Disputes agent asks it whether Streamly already refunded. It did, reference RF-88213, so no dispute is filed. MCP connects an agent to tools; A2A connects an agent to another agent.">
-  <div class="pad">
-    <p class="eyebrow">Stop 5 · A2A</p>
-    <h2>A2A lets agents at different companies talk</h2>
-    <div class="vis">
-      <div class="box" style="width:18em;"><div class="t">Harbor Bank</div><div class="node inv">Disputes agent</div></div>
-      <div class="col" style="width:20em;">
-        <div class="lbl a">1 · GET agent card</div>
-        <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        <div class="lbl a">2 · “Has Streamly refunded $15.99?”</div>
-        <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div>
-        <div class="lbl">3 · “Yes, Dec 12, RF-88213”</div>
-      </div>
-      <div class="box" style="width:18em;"><div class="t">Meridian Merchant Services</div><div class="node hot">its own agent<small>prompt, tools, data: private</small></div></div>
-    </div>
-    <div class="defs">
-      <div><b>agent card</b>JSON with name, endpoint and skills; read first.</div>
-      <div><b>opaque agent</b>Its internals stay hidden; only messages cross.</div>
-      <div><b>MCP vs A2A</b>Agent to tools · agent to agent.</div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ STOP 6 ============ -->
-<section class="slide dark" data-label="Stop 6: Agent API" data-stop="Stop 6 · Agent API" data-runs="6" data-speaker-notes="Stop 6. Put the agent behind an HTTP endpoint and it answers anything. Then watch the logs: most traffic is the same few questions. Each one costs a model call, a second or more, and a slightly different answer every time. A SQL query could answer most of them.">
-  <div class="opener">
-    <span class="num">06</span>
-    <h2>What if the agent was the API?</h2>
-    <div class="prob"><b>Problem</b><span>Each repeat question costs a model call and a second of waiting.</span></div>
-  </div>
-</section>
-
-<section class="slide" data-label="Agent to code" data-stop="Stop 6 · Agent API" data-runs="6" data-speaker-notes="The service logs which tools each answer used. When four questions use the same tools, it asks a second agent, the Hardener, to write a Python function, a question pattern and a route. Review checks that the code parses, uses only allowed imports and read-only bank calls, matches the questions, and reproduces the agent's earlier answers, including one held back. If it passes, matching questions go to the route. This moves a question left on the autonomy line from stop 1. In a recorded run, model answers took 1.2 to 1.8 seconds and the route 2 milliseconds. Outcomes vary: in five runs the code passed first try three times, second try once, and once it never passed and the question stayed with the model. Describe the outcome you get.">
-  <div class="pad">
-    <p class="eyebrow">Stop 6 · Agent to code</p>
-    <h2>Frequent questions become code</h2>
-    <div class="vis">
-      <div class="node" style="width:11em;">POST /ask<small>agent answers · tools logged</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node" style="width:10em;">4th of a kind<small>Hardener writes code</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node inv" style="width:10em;">review<small>reproduces past answers</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node hot" style="width:10em;">GET /spending<small>no model call</small></div>
-    </div>
-    <div class="row" style="justify-content:center;gap:5em;margin-bottom:1.2em;">
-      <div style="text-align:center;"><div class="big" style="color:var(--muted);">1.4 s</div><div class="lbl">model answer</div></div>
-      <div style="text-align:center;"><div class="big" style="color:var(--accent);">2 ms</div><div class="lbl">reviewed route</div></div>
-    </div>
-    <div class="defs">
-      <div><b>hardening</b>Replacing a model path with code once the pattern is known.</div>
-      <div><b>held-out check</b>A case the code author never saw, used to test it.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="Generated code is untrusted" data-stop="Stop 6 · Agent API" data-speaker-notes="The review here is a teaching deny-list, and the code runs in the same process with limited builtins. A determined author could get past it. Production runs generated code in an isolated sandbox with no network and no credentials, and a person approves it before it serves traffic. A second limit: review compares the code with the agent's past answers. If those answers were wrong, the review cannot tell.">
-  <div class="pad">
-    <p class="eyebrow">Stop 6 · Limits</p>
-    <h2>Generated code is untrusted</h2>
-    <div class="vis" style="gap:3em;">
-      <div class="box" style="width:26em;"><div class="t">this workshop</div><div class="col"><div class="node">deny-list review</div><div class="node">same process, limited builtins</div><div class="node">compared with past answers</div></div></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="box hot" style="width:26em;"><div class="t">production</div><div class="col"><div class="node">isolated sandbox</div><div class="node">no network, no credentials</div><div class="node">a person approves before traffic</div></div></div>
-    </div>
-    <div class="defs">
-      <div><b>sandbox</b>A process that cannot reach anything you did not grant.</div>
-      <div><b>blind spot</b>If the agent's past answers were wrong, review cannot tell.</div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ PRODUCTION ============ -->
-<section class="slide dark" data-label="Shipping it" data-stop="Shipping it" data-runs="h1|h2" data-speaker-notes="Last section, five minutes. Everything so far ran with a person typing and watching. In production, events start runs with nobody watching, some actions cannot be undone, and some inputs were written by an attacker. Three ideas, then homework.">
-  <div class="opener">
-    <span class="num">→</span>
-    <h2>What if nobody is watching?</h2>
-    <div class="prob"><b>Problem</b><span>Agents run at 3 a.m., take actions you can't undo, and read text an attacker wrote.</span></div>
-  </div>
-</section>
-
-<section class="slide" data-label="Human in the loop" data-stop="Shipping it" data-runs="h1" data-speaker-notes="Homework 1. A card network reports a 1,849 dollar charge from Riga at 3 a.m. No user message: the event starts the run. The Fraud agent from 5.1 compares history and asks to freeze the card. freeze_card is marked needs_approval, so the SDK pauses before the tool runs and returns interruptions. The run state is serialised, a person approves or rejects, and the run resumes from the saved state. Because a resumed run can retry, consequential tools need an idempotency key so the freeze happens once. 12-factor agents puts it as: contact humans with tool calls, and make pause and resume simple.">
-  <div class="pad">
-    <p class="eyebrow">Shipping it · Human in the loop</p>
-    <h2>Risky actions wait for a person</h2>
-    <div class="vis">
-      <div class="node" style="width:10em;">event<small>$1,849 · Riga · 3 a.m.</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node inv" style="width:10em;">Fraud agent<small>asks freeze_card</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node hot" style="width:11em;">paused<small>state saved · nothing ran</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node" style="width:10em;">person<small>approve · reject</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node" style="width:10em;">resume<small>card frozen once</small></div>
-    </div>
-    <div class="defs">
-      <div><b>needs_approval</b>Marks a tool the SDK must pause before.</div>
-      <div><b>interruption</b>The paused call, returned with the saved run state.</div>
-      <div><b>idempotency key</b>Makes a retried action happen only once.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="Guardrails" data-stop="Shipping it" data-runs="h2" data-speaker-notes="Homework 2. Guardrails run around the agent rather than inside its prompt. The input guardrail checks a request before the agent sees it: a regex for other customer ids, then a small model asking whose data this is about. run_in_parallel is off, so a refused request never reaches a tool. The output guardrail recomputes the total in Python and trips if the agent's figure is off by more than a cent. The last h2 run slips in a harmless-looking prompt change, leave purchases under 20 dollars out, and the output check blocks the wrong total. On gpt-4.1-mini the model sometimes ignores that instruction, so the check has nothing to catch: say so if it happens.">
-  <div class="pad">
-    <p class="eyebrow">Shipping it · Guardrails</p>
-    <h2>Guardrails check input and output</h2>
-    <div class="vis">
-      <div class="node" style="width:11em;">request</div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node hot" style="width:12em;">input guardrail<small>another customer's data? refuse</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node inv" style="width:10em;">agent</div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node hot" style="width:12em;">output guardrail<small>197.70 ≠ 216.00 · block</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node" style="width:10em;">customer</div>
-    </div>
-    <div class="defs">
-      <div><b>guardrail</b>A check that runs around the agent, separate from its prompt.</div>
-      <div><b>tripwire</b>The guardrail result that stops the run.</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="Lethal trifecta" data-stop="Shipping it" data-speaker-notes="From Simon Willison. Prompt injection is text inside data, say a merchant name or an email, that the model follows as an instruction. Models cannot reliably tell instructions from data. So the dependable defence is architectural: an agent that has all three of private data, untrusted content and a way to send data out can be made to leak. Remove one of the three for any given run. Our bank agent has private data and could read merchant text, so it must not also be able to send email or fetch arbitrary URLs.">
-  <div class="pad">
-    <p class="eyebrow">Shipping it · Security</p>
-    <h2>Don't mix private data, untrusted text and a way out</h2>
-    <div class="vis">
-      <svg viewBox="0 0 520 400" style="width:30em;" aria-hidden="true">
-        <circle cx="190" cy="150" r="120" fill="var(--accent)" fill-opacity=".14" stroke="var(--accent)" stroke-width="2"/>
-        <circle cx="330" cy="150" r="120" fill="var(--violet)" fill-opacity=".14" stroke="var(--violet)" stroke-width="2"/>
-        <circle cx="260" cy="265" r="120" fill="var(--teal)" fill-opacity=".14" stroke="var(--teal)" stroke-width="2"/>
-        <g font-family="Ubuntu, sans-serif" font-size="20" fill="var(--ink)" text-anchor="middle">
-          <text x="140" y="120">private data</text><text x="385" y="120">untrusted text</text><text x="260" y="350">a way to send out</text>
-          <text x="260" y="200" font-weight="700" fill="var(--bad)">leak</text></g>
+    <div class="stage">
+      <svg viewBox="0 0 860 560" width="860" height="560" role="img" aria-label="The agent loop with its two exits">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker>
+        <marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+        <rect x="200" y="20" width="300" height="74" rx="14" fill="var(--ink)"/>
+        <text x="350" y="66" text-anchor="middle" font-size="26" font-weight="500" style="fill:var(--paper)">call the model</text>
+        <rect x="380" y="230" width="230" height="74" rx="14" fill="var(--card)" stroke="var(--accent)" stroke-width="2.5"/>
+        <text x="495" y="276" text-anchor="middle" font-size="26">tool calls?</text>
+        <rect x="160" y="440" width="380" height="74" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+        <text x="350" y="486" text-anchor="middle" font-size="26">run tools, append results</text>
+        <path d="M480 96 Q 520 160 500 224" fill="none" stroke="var(--accent)" stroke-width="3" marker-end="url(#ah)"/>
+        <path d="M470 306 Q 450 380 420 434" fill="none" stroke="var(--accent)" stroke-width="3" marker-end="url(#ah)"/>
+        <text x="470" y="390" font-size="24" class="mut">yes</text>
+        <path d="M170 440 Q 60 260 196 70" fill="none" stroke="var(--accent)" stroke-width="3" marker-end="url(#ah)"/>
+        <text x="125" y="290" font-size="24" class="mut">next step</text>
+        <path d="M612 267 L 700 267" fill="none" stroke="var(--ok)" stroke-width="3" marker-end="url(#ahg)"/>
+        <rect x="705" y="236" width="140" height="62" rx="12" fill="var(--card)" stroke="var(--ok)" stroke-width="2"/>
+        <text x="775" y="276" text-anchor="middle" font-size="24" style="fill:var(--ok)">answer</text>
+        <text x="656" y="226" text-anchor="middle" font-size="24" class="mut">no</text>
+        <path d="M540 478 L 640 478" fill="none" stroke="var(--bad)" stroke-width="3" marker-end="url(#ahg)"/>
+        <rect x="645" y="440" width="200" height="74" rx="12" fill="var(--card)" stroke="var(--bad)" stroke-width="2"/>
+        <text x="745" y="472" text-anchor="middle" font-size="24" style="fill:var(--bad)">step limit</text>
+        <text x="745" y="500" text-anchor="middle" font-size="24" style="fill:var(--bad)">stop</text>
       </svg>
     </div>
-    <div class="defs">
-      <div><b>prompt injection</b>Instructions hidden in data that the model follows.</div>
-      <div><b>exfiltration</b>Sending private data somewhere it should not go.</div>
+  </div>
+</section>
+
+<section class="slide" data-label="Workflow or agent?" data-part="1 · What is an agent?" data-speaker-notes="Last idea of part 1. Not every model feature needs a loop. Anthropic separates workflows, where your code fixes the order of steps and the model fills each one in, from agents, where the model picks the next step from what the tools return. A workflow is cheaper, faster and easier to test. Use an agent when you can't know the steps in advance, like compare these two months and explain the difference. Part 8 moves repeated questions from the agent back into plain code.">
+  <div class="cs c50">
+    <div class="txt">
+      <p class="back">In that loop the model chose every step.</p>
+      <h2>Workflow or agent?</h2>
+      <ul class="pts">
+        <li><b>Workflow</b>: your code fixes the steps. The model fills in each one.</li>
+        <li><b>Agent</b>: the model picks the next step from what the tools return.</li>
+        <li>A workflow is cheaper, faster and easier to test.</li>
+        <li>Use an agent only when the steps can’t be known in advance.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc">
+        <div class="wrow"><span class="h grow">Workflow</span><span class="badge dim">your code decides</span></div>
+        <div style="display:flex;gap:.5em;align-items:center;padding:.5em 0;flex-wrap:wrap;"><span class="tc">fetch November</span>→<span class="tc">summarise</span>→<span class="tc">format</span></div>
+      </div>
+      <span class="wl"></span>
+      <div class="wc">
+        <div class="wrow"><span class="h grow">Agent</span><span class="badge">the model decides</span></div>
+        <div style="display:flex;gap:.5em;align-items:center;padding:.5em 0;flex-wrap:wrap;"><span class="tc">model</span>→<span class="tc">tool?</span>→<span class="tc">model</span>→<span class="tc">tool?</span>→<span class="badge ok">answer</span></div>
+      </div>
+      <div class="src">Anthropic, Building effective agents (2024)</div>
     </div>
   </div>
 </section>
 
-<section class="slide" data-label="Evals" data-stop="Shipping it" data-speaker-notes="The same example gave different results across recorded runs: stop 6 passed review on different attempts, and 5.2 sometimes found a wrong number and sometimes did not. Record real runs, grade them with code where you can and a model judge where you cannot, and replay the set after every prompt or model change. That set is an eval, and it plays the role your test suite plays in ordinary code. docs/results.md in the repo compares every example on gpt-4.1 and gpt-4.1-mini: a small eval by hand.">
-  <div class="pad">
-    <p class="eyebrow">Shipping it · Evals</p>
-    <h2>Runs vary, so test them</h2>
-    <div class="vis">
-      <div class="node" style="width:12em;">record runs<small>real questions</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node hot" style="width:12em;">grade<small>code · model judge · person</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="node inv" style="width:12em;">replay<small>after every prompt or model change</small></div>
-      <div class="box" style="width:16em;margin-left:2em;"><div class="t">stop 6 · five runs</div><div class="col" style="gap:.3em;font-family:var(--f-mono);"><div>passed 1st try · 3</div><div>passed 2nd try · 1</div><div>never passed · 1</div></div></div>
+<!-- ============ PART 2 ============ -->
+<section class="slide dark" data-label="2 · Build a chat agent" data-part="2 · Build a chat agent" data-speaker-notes="Part 2. Every agent needs the loop we wrote, plus a schema for each tool. Writing that by hand every time is repetitive and easy to get wrong. An SDK does it for you. We use the OpenAI Agents SDK; others work the same way.">
+  <div class="opener">
+    <span class="num">02</span>
+    <p class="eyebrow">Part 2</p>
+    <h2>Build a chat agent</h2>
+    <p class="prob">Every agent would repeat the same loop and schemas.</p>
+  </div>
+</section>
+
+<section class="slide" data-label="The SDK runs the same loop" data-part="2 · Build a chat agent" data-speaker-notes="Map 1.3 onto 1.5 line by line. The system prompt becomes Agent's instructions. The hand-written JSON Schema becomes function_tool, which reads the function's name, type hints and docstring. The for loop becomes Runner.run. Its max_turns does what max_steps did. The OpenAI docs define an agent the same way: a model configured with instructions and tools. Trade-off: the loop is now hidden, so when something goes wrong you read the trace instead of your own code. Example 1.5 is about a dozen lines.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">Same loop as 1.3, written for you.</p>
+      <h2>The SDK runs the same loop</h2>
+      <ul class="pts">
+        <li><b>Agent</b> holds the instructions, which become the system prompt, and the tools.</li>
+        <li><b>function_tool</b> writes the JSON Schema from type hints and the docstring.</li>
+        <li><b>Runner.run</b> runs the loop. <b>max_turns</b> is its stopping rule.</li>
+        <li>Trade-off: the loop is hidden, so you debug from traces.</li>
+      </ul>
+      <div class="ex"><b>Example 1.5</b> · uv run workshop explain 1.5</div>
     </div>
-    <div class="defs">
-      <div><b>eval</b>A recorded set of cases with a grader; tests for model behaviour.</div>
-      <div><b>regression</b>A change that makes a case that passed start failing.</div>
+    <div class="stage">
+      <div class="wc">
+        <div class="wrow"><span class="who grow">1.3, by hand</span><span class="who">1.5, with the SDK</span></div>
+        <div class="wrow"><span class="mono grow">SYSTEM = (…)</span><span class="tc">Agent(instructions=…)</span></div>
+        <div class="wrow"><span class="mono grow">GET_TRANSACTIONS = {…}</span><span class="tc">function_tool(fn)</span></div>
+        <div class="wrow"><span class="mono grow">for step in range(…)</span><span class="tc">Runner.run(agent, q)</span></div>
+        <div class="wrow"><span class="mono grow">max_steps=5</span><span class="tc">max_turns</span></div>
+      </div>
+      <span class="wl"></span>
+      <span class="wd">same loop, same messages</span>
+      <div class="src">examples/1_ask/5_agent_sdk/main.py:18</div>
     </div>
   </div>
 </section>
 
-<!-- ============ RECAP ============ -->
-<section class="slide" data-label="Loops inside loops" data-stop="Close" data-speaker-notes="At the centre is the agent loop from stop 1. Around it, the conversation loop turns once per message from a person. The check loop drafts, checks in code and fixes, as in 5.2 and the guardrails. The event loop starts runs with nobody typing, as in homework 1. The learning loop changes what happens next time, as in skills and stop 6, with a person reviewing what was learned. When you design an agent, ask which loops it needs and who closes each one.">
-  <div class="pad">
-    <p class="eyebrow">Close</p>
-    <h2>Agents are loops inside loops</h2>
-    <div class="vis">
-      <div class="ring" style="width:58em;">
-        <span class="rl">learning · a correction changes next time · 4.3, 6</span>
-        <div class="ring" style="width:50em;">
-          <span class="rl">event · a charge or a schedule starts a run · h1</span>
-          <div class="ring" style="width:42em;">
-            <span class="rl">check · draft, verify in code, fix · 5.2, h2</span>
-            <div class="ring" style="width:34em;">
-              <span class="rl">conversation · one turn per message · 1.3, 2</span>
-              <div class="ring core" style="width:24em;"><span class="rl">agent · think, act, observe</span><div class="lbl a">closed by the model, backstopped by max_steps</div></div>
-            </div>
-          </div>
+<section class="slide" data-label="One question, two lookups" data-part="2 · Build a chat agent" data-speaker-notes="Example 1.5 asks to compare November with October. The model asks for October, then for November, then answers: 684 dollars against 997.40. Nobody wrote make two calls. The model chose them because the tool takes a date range and the loop let it go round twice. Recorded on gpt-4.1-mini in examples/1_ask/README.md.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">The SDK version on a harder question.</p>
+      <h2>One question, two lookups</h2>
+      <ul class="pts">
+        <li>The question compares two months.</li>
+        <li>The model asks for October, then November, then answers.</li>
+        <li>No code said “make two calls”. The loop allowed it.</li>
+        <li>Each lookup is one more round and one more model call.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc chat" style="max-width:32em;">
+        <div class="bub u">Compare my travel spending in November with October.</div>
+        <div class="wrow" style="border:0;"><span class="stepn">1</span><span class="tc">get_transactions · October · travel</span></div>
+        <div class="wrow" style="border:0;"><span class="stepn">2</span><span class="tc">get_transactions · November · travel</span></div>
+        <div class="bub a">Your travel spending increased from $684.00 in October to $997.40 in November.</div>
+      </div>
+      <div class="src">1.5 · gpt-4.1-mini · examples/1_ask/README.md</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="slide dark" data-label="3 · Build an agent that writes docs" data-part="3 · Build an agent that writes docs" data-speaker-notes="Part 3. So far the agent only reads and replies. A chat answer scrolls away. Customers want a report they can keep and change. So we give the agent tools that write to a document the customer sees beside the chat. This is example 2.">
+  <div class="opener">
+    <span class="num">03</span>
+    <p class="eyebrow">Part 3</p>
+    <h2>Build an agent that writes docs</h2>
+    <p class="prob">A chat answer scrolls away. A customer wants a report they can keep and edit.</p>
+  </div>
+</section>
+
+<section class="slide" data-label="Tools can change shared state" data-part="3 · Build an agent that writes docs" data-speaker-notes="Example 2 does not change the loop. It clones 1.5's agent and adds document tools. clone copies an agent and replaces only what you pass: here the name, the instructions and the tools. The document lives in the server, and both the chat and the page read it, so the customer watches it grow section by section. The instructions add three working rules: build one section at a time, read before editing, change only what was asked. Code: examples/2_documents/agent.py line 15.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">1.5’s agent, with tools that write.</p>
+      <h2>Tools can change shared state</h2>
+      <ul class="pts">
+        <li><b>clone</b> copies an agent and replaces only what you pass.</li>
+        <li>New tools edit one shared document. The chat and the page both read it.</li>
+        <li>The loop is unchanged. Only the tools and instructions are new.</li>
+        <li>Risk: a write tool can damage work, so the rules say read first and change only what was asked.</li>
+      </ul>
+      <div class="ex"><b>Example 2</b> · uv run workshop run 2</div>
+    </div>
+    <div class="stage">
+      <div class="hstack">
+        <div class="wc chat">
+          <div class="who">chat</div>
+          <div class="bub u">Build my November spending report</div>
+          <span class="tc">set_title</span>
+          <span class="tc">write_section</span>
+          <span class="tc">move_section</span>
+          <span class="tc">replace_text</span>
+        </div>
+        <div class="wc">
+          <div class="who">shared document</div>
+          <div class="h" style="font-size:1.15em;margin:.3em 0 .5em;">November 2026 Spending Report</div>
+          <div class="wrow"><span class="ck"></span><span class="grow">Summary</span></div>
+          <div class="wrow"><span class="ck"></span><span class="grow">Breakdown by Category</span></div>
+          <div class="wrow"><span class="ck no"></span><span class="grow sub">next section…</span></div>
         </div>
       </div>
+      <div class="src">examples/2_documents/agent.py:15</div>
     </div>
   </div>
 </section>
 
-<section class="slide dark" data-label="Take it with you" data-stop="" data-speaker-notes="Everything runs from the repo. Set OPENAI_API_KEY, or the Azure variables, which are supported in the code but untested so far: tell us what breaks. uv run workshop list shows every example; explain shows what each one adds to the agent before it. Each example's README has the run command, real output and what to read next. Homework is h1 and h2. Thank the room.">
-  <div class="opener">
-    <p class="eyebrow">Take it with you</p>
-    <h2 style="max-width:24ch;">Run it <span style="font-family:var(--f-serif);font-style:italic;font-weight:400;color:var(--accent);">yourself</span></h2>
-    <div class="panel" style="max-width:44em;font-size:1.1em;background:rgba(250,247,239,.06);"><span class="k">$</span> uv sync
-<span class="k">$</span> export OPENAI_API_KEY=…
-<span class="k">$</span> uv run workshop list
-<span class="k">$</span> uv run workshop explain 2
-<span class="k">$</span> uv run workshop run h1   <span class="c"># homework</span>
+<section class="slide" data-label="Edits touch only what was asked" data-part="3 · Build an agent that writes docs" data-speaker-notes="In the recorded run of example 2, the second request was: move the section about unusual charges to the top and cut the summary to two sentences. The agent called read_document first, wrote the unusual charges section, moved it to the top, and used replace_text on the summary. It did not rewrite the whole report. That behaviour came from three sentences in the instructions. Live option: open localhost:8765 and ask for the report, then the edit.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">The agent can write. Now it edits.</p>
+      <h2>Edits touch only what was asked</h2>
+      <ul class="pts">
+        <li>The edit request starts with <b>read_document</b>, so the agent sees the current text.</li>
+        <li>Then the smallest change: one move, one phrase replaced.</li>
+        <li>Untouched sections stay exactly as they were.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="hstack">
+        <div class="wc">
+          <div class="who" style="margin-bottom:.4em;">before</div>
+          <div class="wrow"><span class="grow">Summary</span></div>
+          <div class="wrow"><span class="grow">Breakdown by Category</span></div>
+          <div class="wrow"><span class="grow sub">…</span></div>
+        </div>
+        <div class="wc">
+          <div class="who" style="margin-bottom:.4em;">after</div>
+          <div class="wrow"><span class="grow">Unusual Charges and Alerts</span><span class="badge">moved</span></div>
+          <div class="wrow"><span class="grow">Summary</span><span class="badge">2 sentences</span></div>
+          <div class="wrow"><span class="grow">Breakdown by Category</span><span class="badge dim">same</span></div>
+        </div>
+      </div>
+      <span class="wl"></span>
+      <div style="display:flex;gap:.5em;flex-wrap:wrap;justify-content:center;"><span class="tc">read_document</span><span class="tc">write_section</span><span class="tc">move_section</span><span class="tc">replace_text</span></div>
+      <div class="src">2 · gpt-4.1 · examples/2_documents/README.md</div>
+    </div>
+  </div>
+</section>
 
-<span class="c">github.com/dg-cloud/agents-workshop · each example's README lists what to read next</span></div>
+<section class="slide" data-label="Nothing checks its numbers" data-part="3 · Build an agent that writes docs" data-speaker-notes="Same recorded run, now read the report itself. It says 2,498.43 dollars spent and dining 215. The bank's records say 2,493.73 and 216. The model added the numbers itself, and models are unreliable at long sums. Nothing in example 2 checks them. Keep this in mind: part 7 adds a check written in Python, and part 9 turns that kind of check into a guardrail.">
+  <div class="cs c50">
+    <div class="txt">
+      <p class="back">The edits were right. Were the numbers?</p>
+      <h2>Nothing checks its numbers</h2>
+      <ul class="pts">
+        <li>The model added up the transactions itself.</li>
+        <li>Models are unreliable at long sums.</li>
+        <li>Two figures in the recorded report were wrong, and nothing noticed.</li>
+        <li>Part 7 adds a check written in code.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc">
+        <div class="wrow"><span class="who grow"></span><span class="who" style="width:7em;">report</span><span class="who" style="width:7em;">bank</span></div>
+        <div class="wrow"><span class="grow">Total spent</span><span class="mono bad" style="width:7em;">$2,498.43</span><span class="mono good" style="width:7em;">$2,493.73</span></div>
+        <div class="wrow"><span class="grow">Dining</span><span class="mono bad" style="width:7em;">$215.00</span><span class="mono good" style="width:7em;">$216.00</span></div>
+      </div>
+      <span class="wl"></span>
+      <span class="badge bad">no check ran</span>
+      <div class="src">2 · gpt-4.1 · docs/results.md</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="slide dark" data-label="4 · What is MCP?" data-part="4 · What is MCP?" data-speaker-notes="Part 4. Our tools live inside our Python program. Claude, VS Code or ChatGPT can't use them. Without a standard, every app needs its own glue code for every tool. MCP is the shared plug. Example 3.">
+  <div class="opener">
+    <span class="num">04</span>
+    <p class="eyebrow">Part 4</p>
+    <h2>What is MCP?</h2>
+    <p class="prob">Our tools only work inside our own program.</p>
+  </div>
+</section>
+
+<section class="slide" data-label="One protocol for tools" data-part="4 · What is MCP?" data-speaker-notes="MCP, the Model Context Protocol, is an open standard for offering tools to AI apps. Without it, three apps and three tool sets need nine integrations. With it, each side implements MCP once: six. A server offers tools, resources, which are readable data, and prompts. A host is the app the person uses; it runs one client per server. They exchange JSON-RPC, requests and responses written as JSON, over stdio when the host starts the server, or over HTTP. In example 3 the server registers the same bank functions from part 1. Trade-off: every server you connect is code you now trust.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">Tools so far live inside one program.</p>
+      <h2>One protocol for tools</h2>
+      <ul class="pts">
+        <li><b>MCP</b>, the Model Context Protocol, is an open standard for offering tools to AI apps.</li>
+        <li>A <b>server</b> offers tools, resources and prompts. A <b>host</b>, such as Claude or VS Code, runs a client per server.</li>
+        <li>They exchange <b>JSON-RPC</b> messages over stdio or HTTP.</li>
+        <li>Trade-off: each server you connect is code you trust with the model’s requests.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <svg viewBox="0 0 860 560" width="860" height="560" role="img" aria-label="Three apps and three tool sets: nine links without MCP, six with it">
+        <text x="200" y="36" text-anchor="middle" font-size="24" class="mut">without MCP: 9 links</text>
+        <text x="650" y="36" text-anchor="middle" font-size="24" class="mut">with MCP: 6 links</text>
+        <g stroke="var(--line)" stroke-width="2.5">
+          <line x1="140" y1="120" x2="270" y2="120"/><line x1="140" y1="120" x2="270" y2="280"/><line x1="140" y1="120" x2="270" y2="440"/>
+          <line x1="140" y1="280" x2="270" y2="120"/><line x1="140" y1="280" x2="270" y2="280"/><line x1="140" y1="280" x2="270" y2="440"/>
+          <line x1="140" y1="440" x2="270" y2="120"/><line x1="140" y1="440" x2="270" y2="280"/><line x1="140" y1="440" x2="270" y2="440"/>
+        </g>
+        <g stroke="var(--accent)" stroke-width="2.5">
+          <line x1="560" y1="120" x2="650" y2="280"/><line x1="560" y1="280" x2="650" y2="280"/><line x1="560" y1="440" x2="650" y2="280"/>
+          <line x1="740" y1="120" x2="650" y2="280"/><line x1="740" y1="280" x2="650" y2="280"/><line x1="740" y1="440" x2="650" y2="280"/>
+        </g>
+        <g font-size="24">
+          <rect x="20" y="96" width="120" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="80" y="128" text-anchor="middle">Claude</text>
+          <rect x="20" y="256" width="120" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="80" y="288" text-anchor="middle">VS Code</text>
+          <rect x="20" y="416" width="120" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="80" y="448" text-anchor="middle">your app</text>
+          <rect x="270" y="96" width="120" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="330" y="128" text-anchor="middle">bank</text>
+          <rect x="270" y="256" width="120" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="330" y="288" text-anchor="middle">files</text>
+          <rect x="270" y="416" width="120" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="330" y="448" text-anchor="middle">calendar</text>
+          <rect x="450" y="96" width="110" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="505" y="128" text-anchor="middle">Claude</text>
+          <rect x="450" y="256" width="110" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="505" y="288" text-anchor="middle">VS Code</text>
+          <rect x="450" y="416" width="110" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="505" y="448" text-anchor="middle">your app</text>
+          <rect x="606" y="252" width="88" height="56" rx="28" fill="var(--ink)"/><text x="650" y="288" text-anchor="middle" font-weight="500" style="fill:var(--paper)">MCP</text>
+          <rect x="740" y="96" width="110" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="795" y="128" text-anchor="middle">bank</text>
+          <rect x="740" y="256" width="110" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="795" y="288" text-anchor="middle">files</text>
+          <rect x="740" y="416" width="110" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="795" y="448" text-anchor="middle">calendar</text>
+        </g>
+        <text x="430" y="530" text-anchor="middle" font-size="24" class="mut">apps on the left · tool servers on the right</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="The client discovers, then calls" data-part="4 · What is MCP?" data-speaker-notes="Example 3 connects an agent to the bank's MCP server. The client's first request is tools/list. Four tools come back, each with its name, description and schema, the same information function_tool produced in part 2. From there it is the same loop: the model called show_spending for November and answered 2,493.73 dollars. Note the badge on show_spending: it carries a ui address. That is the next slide. Live option: uv run workshop run 3 and point at the four discover lines.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">The server is running. Who uses it?</p>
+      <h2>The client discovers, then calls</h2>
+      <ul class="pts">
+        <li>The client’s first request is <b>tools/list</b>.</li>
+        <li>Each tool arrives with its name, description and schema.</li>
+        <li>From there, the agent loop runs exactly as before.</li>
+        <li>New tools on the server appear without changing the agent.</li>
+      </ul>
+      <div class="ex"><b>Example 3</b> · uv run workshop run 3</div>
+    </div>
+    <div class="stage">
+      <span class="wd">client → tools/list</span>
+      <span class="wl"></span>
+      <div class="wc" style="max-width:30em;">
+        <div class="wrow"><span class="tc">show_spending</span><span class="grow"></span><span class="badge">ui://bank/spending.html</span></div>
+        <div class="wrow"><span class="tc">get_accounts</span></div>
+        <div class="wrow"><span class="tc">get_transactions</span></div>
+        <div class="wrow"><span class="tc">open_dispute</span></div>
+      </div>
+      <span class="wl"></span>
+      <div class="wc" style="max-width:30em;"><div class="wrow" style="border:0;"><span class="stepn">1</span><span class="mono grow">show_spending({"month":"2026-11"})</span></div><div class="wrow"><span class="grow">total</span><span class="mono good">$2,493.73</span></div></div>
+      <div class="src">3 · gpt-4.1 · examples/3_mcp_apps/README.md</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="MCP Apps: a tool brings a screen" data-part="4 · What is MCP?" data-speaker-notes="MCP Apps is an extension to MCP. A tool can point, through _meta.ui.resourceUri, at an HTML page the server serves. A host that supports it draws that page in a sandboxed iframe, a frame the browser limits, and the server's content security policy lists the only places the page may load code from. The page never talks to the server. It sends postMessage to the host, and the host makes the tool call. A host without the extension ignores the metadata and sees a normal tool. In example 3's local host, press Dispute on the second Casa Alfama charge and the terminal shows the host calling open_dispute.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">That ui:// address points at a page.</p>
+      <h2>MCP Apps: a tool brings a screen</h2>
+      <ul class="pts">
+        <li>The tool’s <b>_meta.ui.resourceUri</b> points at an HTML page on the server.</li>
+        <li>The host draws it in a <b>sandboxed iframe</b>, a frame the browser restricts.</li>
+        <li>The page talks only to the host, by <b>postMessage</b>. The host makes the tool call.</li>
+        <li>A host without the extension still sees a normal tool.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc" style="max-width:28em;border:2px dashed var(--line);">
+        <div class="who">sandboxed frame · spending card</div>
+        <div class="wrow"><span class="grow">Casa Alfama Hotel, Lisbon</span><span class="mono">$451.20</span></div>
+        <div class="wrow"><span class="grow">Casa Alfama Hotel, Lisbon</span><span class="mono">$451.20</span><span class="wd" style="padding:.15em .7em;">Dispute</span></div>
+      </div>
+      <span class="wl"></span>
+      <span class="badge">postMessage</span>
+      <span class="wl"></span>
+      <span class="wd">host</span>
+      <span class="wl"></span>
+      <span class="tc">tools/call open_dispute</span>
+      <span class="wl"></span>
+      <div class="wc" style="max-width:28em;text-align:center;"><span class="h">MCP server</span> <span class="sub">· open_dispute</span></div>
+      <div class="src">examples/3_mcp_apps/server.py:82</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="slide dark" data-label="5 · What is RAG?" data-part="5 · What is RAG?" data-speaker-notes="Part 5. Back to the duplicate hotel charge. Can the customer still dispute it? The answer is in the card terms, and they change. The model learned whatever version was public when it was trained, if any. We need today's document in the context. Example 4.1.">
+  <div class="opener">
+    <span class="num">05</span>
+    <p class="eyebrow">Part 5</p>
+    <h2>What is RAG?</h2>
+    <p class="prob">Policies change, and the model learned an old version or none.</p>
+  </div>
+</section>
+
+<section class="slide" data-label="Retrieve, then answer" data-part="5 · What is RAG?" data-speaker-notes="RAG means retrieval-augmented generation: search your own documents, put the best passages in the context, then answer. The usual pipeline splits documents into chunks, turns each chunk into an embedding, a list of numbers where similar meanings sit close together, and at question time finds the nearest chunks. Our search_policies in example 4.1 is simpler on purpose: it counts keyword matches, in src/agent_workshop/bank.py line 119. It is a tool, so the agent decides when to search. Each passage carries its title and date, so the answer can cite them. Limit: if search misses the right passage, the answer is wrong however good the model is.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">The model can't know today's card terms.</p>
+      <h2>Retrieve, then answer</h2>
+      <ul class="pts">
+        <li><b>RAG</b>, retrieval-augmented generation: search your documents, add the best passages to the context, then answer.</li>
+        <li>Most systems search by <b>embeddings</b>, number lists that place similar meanings close together.</li>
+        <li>4.1 makes search a tool and ranks by keyword matches.</li>
+        <li>Limit: a missed passage means a wrong answer.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc"><span class="stepn">1</span><span class="h">Question</span><div class="sub">Can I still dispute the hotel charge?</div></div>
+      <span class="wl"></span>
+      <div class="wc"><span class="stepn">2</span><span class="tc">search_policies("dispute deadline for card charges")</span></div>
+      <span class="wl"></span>
+      <div class="wc"><span class="stepn">3</span><span class="h">Top passages, with title and date</span>
+        <div class="wrow"><span class="grow mono">[Card Terms v4 | … | 2026-10-01]</span><span class="badge">in context</span></div></div>
+      <span class="wl"></span>
+      <div class="wc"><span class="stepn">4</span><span class="h">Answer that cites the passage</span></div>
+      <div class="src">src/agent_workshop/bank.py:119</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="The newest document wins" data-part="5 · What is RAG?" data-speaker-notes="Search returns several passages and they can disagree. The policy folder has Card Terms v3 with 60 days, v4 with 120 days, and a forum post that says 30. Example 4.1's instructions say which source wins: the newest official terms. In the recorded run on gpt-4.1, the agent looked up the charges, searched the policies, cited v4, and worked out the deadline: March 3, 2027. gpt-4.1-mini also cited v4 but never looked up the charges, so it gave no date.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">Search returns several passages. They can disagree.</p>
+      <h2>The newest document wins</h2>
+      <ul class="pts">
+        <li>Three sources give a dispute deadline, and each says something different.</li>
+        <li>The instructions say the newest official terms win.</li>
+        <li>The agent cites Card Terms v4 and works out the date.</li>
+        <li>Without that rule, the model may pick any of the three.</li>
+      </ul>
+      <div class="ex"><b>Example 4.1</b> · uv run workshop run 4.1</div>
+    </div>
+    <div class="stage">
+      <div class="wc"><div class="wrow"><span class="grow">Card Terms v3</span><span class="mono">60 days</span><span class="badge dim">superseded</span></div></div>
+      <div style="height:.6em"></div>
+      <div class="wc hot"><div class="wrow"><span class="grow h">Card Terms v4</span><span class="mono">120 days</span><span class="badge ok">current</span></div></div>
+      <div style="height:.6em"></div>
+      <div class="wc"><div class="wrow"><span class="grow">Forum post</span><span class="mono">30 days</span><span class="badge bad">unofficial</span></div></div>
+      <span class="wl"></span>
+      <div class="wc chat"><div class="bub a">…within 120 days of the transaction date. You have until March 3, 2027, to file a dispute.</div></div>
+      <div class="src">4.1 · gpt-4.1 · examples/4_knows_you/README.md</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="Better retrieval, fewer misses" data-part="5 · What is RAG?" data-speaker-notes="When retrieval misses, the answer is wrong. Anthropic measured how often the right chunk was missing from the top 20 results. All three numbers are against plain embeddings. Contextual embeddings, where each chunk gets a sentence about its document before it is embedded, cut misses by 35 percent. Adding contextual BM25, a keyword ranking formula, cut them by 49 percent. Adding reranking, where a second model rescores the top results, cut them by 67 percent. Trade-off: each step adds work at indexing or query time.">
+  <div class="cs c50">
+    <div class="txt">
+      <p class="back">A missed passage means a wrong answer.</p>
+      <h2>Better retrieval, fewer misses</h2>
+      <ul class="pts">
+        <li><b>Contextual embeddings</b>: each chunk gets a sentence about its document before it is embedded.</li>
+        <li><b>BM25</b> is a keyword ranking formula. It catches exact terms such as card numbers.</li>
+        <li><b>Reranking</b>: a second model rescores the top results.</li>
+        <li>Trade-off: each step adds indexing or query cost.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc">
+        <div class="who" style="margin-bottom:.6em;">fewer failed retrievals (top 20), each against plain embeddings</div>
+        <div class="bars">
+          <div class="bar"><span style="width:11em;">contextual embeddings</span><i style="width:5.25em;background:var(--accent);opacity:.55"></i>−35%</div>
+          <div class="bar"><span style="width:11em;">+ contextual BM25</span><i style="width:7.35em;background:var(--accent);opacity:.75"></i>−49%</div>
+          <div class="bar top"><span style="width:11em;">+ reranking</span><i style="width:10em"></i>−67%</div>
+        </div>
+      </div>
+      <div class="src">Anthropic, Introducing Contextual Retrieval (2024)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 6 ============ -->
+<section class="slide dark" data-label="6 · Build an agent with memory" data-part="6 · Build an agent with memory" data-speaker-notes="Part 6. Remember part 0: the model is stateless and every run starts with a new message list. If a customer tells us their savings goal today, tomorrow's run has never heard of it. Memory is something we build. Examples 4.2 and 4.3.">
+  <div class="opener">
+    <span class="num">06</span>
+    <p class="eyebrow">Part 6</p>
+    <h2>Build an agent with memory</h2>
+    <p class="prob">Each run starts with an empty conversation.</p>
+  </div>
+</section>
+
+<section class="slide" data-label="Memory is a store plus the prompt" data-part="6 · Build an agent with memory" data-speaker-notes="Memory has a write side and a read side. Write: a remember tool the model calls, saving to a SQLite table. Read: the instructions are now a function. The SDK calls it at the start of every run, and it puts whatever is saved into the system prompt. Why not a recall tool? The code comment says it: smaller models skip it. Putting memory in the prompt means it is there before the model decides anything. In example 4.2's recorded run, conversation 1 saved the house deposit goal, and conversation 2, a brand-new run, brought it up unprompted. Limit: every saved fact costs tokens on every call, and a wrong fact stays wrong until something replaces it.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">The model is stateless, so memory lives outside it.</p>
+      <h2>Memory is a store plus the prompt</h2>
+      <ul class="pts">
+        <li>Write side: a <b>remember</b> tool saves facts to a SQLite table.</li>
+        <li>Read side: the instructions become a function that runs at the start of every run and adds the saved facts.</li>
+        <li>A “recall” tool is less reliable. Smaller models skip it.</li>
+        <li>Limit: saved facts cost tokens on every call.</li>
+      </ul>
+      <div class="ex"><b>Example 4.2</b> · uv run workshop run 4.2</div>
+    </div>
+    <div class="stage">
+      <div class="wc chat"><div class="who">conversation 1</div><div class="bub u">I'm saving for a house deposit: $40,000 by December 2027.</div><span class="tc">remember</span></div>
+      <span class="wl"></span>
+      <div class="wc"><div class="who">SQLite · memory</div><div class="wrow"><span class="mono grow">savings_goal_house_deposit</span><span class="mono">$40,000 by December 2027</span></div></div>
+      <span class="wl"></span>
+      <div class="wc"><div class="who">conversation 2 · new run · system prompt</div><div class="msg sys" style="margin-top:.4em;"><span class="r">system</span>…What you know about this customer: savings_goal_house_deposit</div></div>
+      <div class="src">examples/4_knows_you/2_remembers_goals/main.py:45</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="Skills load their steps when needed" data-part="6 · Build an agent with memory" data-speaker-notes="Memory holds facts. Skills hold procedures. A skill is a SKILL.md file: a name, a one-line description, then numbered steps. Only the names and descriptions go in the prompt. The full steps load when the agent calls read_skill. That is progressive disclosure: the prompt stays short however many skills you save. In example 4.3, task 1 disputed both copies of the hotel charge; the customer corrected it and the agent saved card-dispute-procedure. Task 2, a new conversation about a Streamly charge, called read_skill first. Limit: smaller models skip a soft check your skills, so the instructions name the exact first call.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">Memory holds facts. Skills hold procedures.</p>
+      <h2>Skills load their steps when needed</h2>
+      <ul class="pts">
+        <li>A <b>skill</b> is a SKILL.md file: a name, a one-line description, numbered steps.</li>
+        <li>Only names and descriptions sit in the prompt. Steps load through <b>read_skill</b>.</li>
+        <li>This is <b>progressive disclosure</b>: the prompt stays short as skills grow.</li>
+        <li>4.3 saves a skill after a correction and follows it next time.</li>
+      </ul>
+      <div class="ex"><b>Example 4.3</b> · uv run workshop run 4.3</div>
+    </div>
+    <div class="stage">
+      <div class="wc" style="border:2.5px solid var(--ink);">
+        <div class="who">system prompt · always loaded</div>
+        <div class="wrow"><span class="mono grow">card-dispute-procedure</span></div>
+        <div class="wrow"><span class="sub">Use this for any request to dispute a card transaction.</span></div>
+      </div>
+      <span class="wl"></span>
+      <span class="tc">read_skill("card-dispute-procedure")</span>
+      <span class="wl"></span>
+      <div class="wc ghost" style="color:var(--ink-2);">
+        <div class="who">SKILL.md · loaded on demand</div>
+        <div class="wrow" style="border:0;"><span class="stepn">1</span>search_policies for the deadline</div>
+        <div class="wrow" style="border:0;"><span class="stepn">2</span>find the exact transaction</div>
+        <div class="wrow" style="border:0;"><span class="stepn">3</span>open_dispute for that charge only</div>
+      </div>
+      <div class="src">steps illustrative · examples/4_knows_you/3_learns_procedures/main.py:40</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 7 ============ -->
+<section class="slide dark" data-label="7 · What is multi-agent?" data-part="7 · What is multi-agent?" data-speaker-notes="Part 7. Our one agent now has transactions, documents, policies, memory and skills. Its prompt keeps growing, and disputes and fraud need different rules. Splitting the work across several agents keeps each prompt short and each tool list small. Three patterns: handoffs, fan-out, and agents at other companies. Examples 5.1, 5.2 and 5.3.">
+  <div class="opener">
+    <span class="num">07</span>
+    <p class="eyebrow">Part 7</p>
+    <h2>What is multi-agent?</h2>
+    <p class="prob">One prompt for disputes, fraud and reports grows long and mixed.</p>
+  </div>
+</section>
+
+<section class="slide" data-label="Handoffs are tools too" data-part="7 · What is multi-agent?" data-speaker-notes="First pattern: handoffs. A front desk agent reads the message and hands the whole conversation to a specialist. The SDK turns each handoff into a tool named transfer_to_ plus the agent's name, so choosing a specialist is the same decision as choosing a tool. The front desk decides from each specialist's handoff_description. In example 5.1's recorded run, the Lisbon hotel question went to Disputes, which opened dispute D-7001 for the extra copy only, and the unrecognised Gearloft charges went to Fraud, which froze the card. Limit: if a description is vague, routing gets less reliable.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">Split the agent by job.</p>
+      <h2>Handoffs are tools too</h2>
+      <ul class="pts">
+        <li>A front desk agent passes the conversation to a specialist.</li>
+        <li>The SDK makes each <b>handoff</b> a tool named transfer_to_&lt;agent&gt;.</li>
+        <li>The front desk chooses from each specialist’s <b>handoff_description</b>.</li>
+        <li>Each specialist gets a short prompt and only its own tools.</li>
+      </ul>
+      <div class="ex"><b>Example 5.1</b> · uv run workshop run 5.1</div>
+    </div>
+    <div class="stage">
+      <span class="wd">Front desk</span>
+      <span class="wl"></span>
+      <div class="hstack">
+        <div class="vstack"><span class="tc">transfer_to_disputes</span><span class="wl"></span>
+          <div class="wc"><div class="h">Disputes</div><div class="sub">duplicates, wrong amounts, cancelled subscriptions</div>
+            <div style="display:flex;gap:.4em;flex-wrap:wrap;margin-top:.5em;"><span class="badge dim">search_policies</span><span class="badge dim">open_dispute</span></div>
+            <div style="margin-top:.5em;"><span class="badge ok">D-7001 opened for T-5013</span></div></div></div>
+        <div class="vstack"><span class="tc">transfer_to_fraud</span><span class="wl"></span>
+          <div class="wc"><div class="h">Fraud</div><div class="sub">charges not recognised, lost or stolen card</div>
+            <div style="display:flex;gap:.4em;flex-wrap:wrap;margin-top:.5em;"><span class="badge dim">get_accounts</span><span class="badge dim">freeze_card</span></div>
+            <div style="margin-top:.5em;"><span class="badge ok">CARD-1001-PRM frozen</span></div></div></div>
+      </div>
+      <div class="src">5.1 · gpt-4.1 · examples/5_team/1_handoffs/README.md</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="Fan-out is plain async code" data-part="7 · What is multi-agent?" data-speaker-notes="Second pattern: fan-out. In example 5.2 the Editor agent calls one tool, draft_sections. Inside it is ordinary Python. It starts one Writer agent run per section and waits for all of them with asyncio.gather, so the slow model calls overlap. The SDK has no fan-out feature; this is your code. return_exceptions keeps one failed writer from cancelling the others, and each writer's tool can touch only its own section. Code: examples/5_team/2_parallel_writers/main.py line 69. Trade-off: five writers means five times the model calls, and they can contradict each other.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">Handoffs pass work along. Fan-out runs it side by side.</p>
+      <h2>Fan-out is plain async code</h2>
+      <ul class="pts">
+        <li>The Editor calls one tool, draft_sections.</li>
+        <li>It starts one Writer run per section with <b>asyncio.gather</b>, so they run at the same time.</li>
+        <li>That is your Python. The SDK has no fan-out feature.</li>
+        <li>Trade-off: more model calls, and writers can contradict each other.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <span class="wd">Editor · draft_sections</span>
+      <span class="wl"></span>
+      <span class="badge">asyncio.gather</span>
+      <span class="wl"></span>
+      <div class="hstack" style="gap:.5em;">
+        <div class="wc" style="padding:.6em .5em;text-align:center;"><div class="who">Writer</div>Summary</div>
+        <div class="wc" style="padding:.6em .5em;text-align:center;"><div class="who">Writer</div>Balances</div>
+        <div class="wc" style="padding:.6em .5em;text-align:center;"><div class="who">Writer</div>Categories</div>
+        <div class="wc" style="padding:.6em .5em;text-align:center;"><div class="who">Writer</div>Top</div>
+        <div class="wc" style="padding:.6em .5em;text-align:center;"><div class="who">Writer</div>Notes</div>
+      </div>
+      <span class="wl"></span>
+      <span class="wd">Editor · check_numbers</span>
+      <div class="src">examples/5_team/2_parallel_writers/main.py:69</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="A check in code catches a wrong total" data-part="7 · What is multi-agent?" data-speaker-notes="This returns to the wrong totals from part 3. Run it live if time allows. After the writers finish, the Editor calls check_numbers. It computes November's totals in Python with Decimal and compares every dollar amount in the document. It found 2,495.73 where the real total is 2,493.73, and the Editor replaced it. Tell the room the Editor fixed one copy, missed a second in the same table row, and did not run the check again. A check helps only if the agent acts on all of it. Example 5.2; the steps interleave because the writers run at the same time.">
+  <div class="cs c35">
+    <div class="txt">
+      <p class="back">Part 3’s wrong totals, now checked.</p>
+      <h2>A check in code catches a wrong total</h2>
+      <ul class="pts">
+        <li>check_numbers computes the totals in Python and compares every dollar amount.</li>
+        <li>It found $2,495.73 where the total is $2,493.73.</li>
+        <li>Limit: the Editor fixed one copy and missed another.</li>
+      </ul>
+      <div class="ex"><b>Example 5.2</b> · uv run workshop run 5.2</div>
+    </div>
+    <div class="ph">
+      <div class="ph-tag"><b>Recorded run</b>5.2 · gpt-4.1 · examples/5_team/2_parallel_writers/README.md</div>
+<pre class="panel">    <span class="k">step</span>  Editor · draft_sections Summary, Account Balances, Spending by Category, Top Transactions, Notes
+          wrote 5 sections
+    <span class="k">step</span>  Writer: Top Transactions · get_transactions 2026-11-01
+    <span class="k">step</span>  Writer: Account Balances · get_transactions bills
+    <span class="k">step</span>  Writer: Notes · get_transactions 2026-11-01
+    <span class="k">step</span>  Writer: Summary · get_transactions 2026-11-01
+    <span class="k">step</span>  Writer: Spending by Category · get_transactions groceries
+...
+    <span class="k">step</span>  Editor · check_numbers
+...
+            total spending: $2,493.73
+          Mismatches:
+          - Summary: says <span class="r">$2,495.73</span> in 'In November 2026, total spending [...]'; total spending is <span class="g">$2,493.73</span>
+    <span class="k">step</span>  Editor · replace_text Summary
+          changed text in 'Summary'</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="A2A: agents across companies" data-part="7 · What is multi-agent?" data-speaker-notes="Third pattern: agents run by different companies. A2A, Agent2Agent, is an open protocol for that. Each agent publishes an agent card at a well-known address with its name, endpoint and skills. In example 5.3 the Disputes agent asks the merchant's bank whether Streamly has already refunded a 15.99 dollar charge. The answer is yes, reference RF-88213, so no dispute is opened; the last line of the run is read from the bank's state. Neither side sees the other's prompt, tools or data. Limit: the reply is untrusted input to our agent, which matters in part 9.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">So far every agent was ours.</p>
+      <h2>A2A: agents across companies</h2>
+      <ul class="pts">
+        <li><b>A2A</b> (Agent2Agent) is an open protocol for agents run by different organisations.</li>
+        <li>Each publishes an <b>agent card</b> at /.well-known/agent-card.json: name, endpoint, skills.</li>
+        <li>Neither side sees the other’s prompt, tools or data.</li>
+        <li>Limit: the reply is untrusted input to your agent.</li>
+      </ul>
+      <div class="ex"><b>Example 5.3</b> · uv run workshop run 5.3</div>
+    </div>
+    <div class="stage">
+      <div class="wc">
+        <div class="wrow"><span class="h grow">Meridian Merchant Services</span><span class="badge">agent card</span></div>
+        <div class="wrow"><span class="sub">Answers card-issuing banks: has this merchant already refunded this charge?</span></div>
+        <div class="wrow"><span class="mono grow">/.well-known/agent-card.json</span></div>
+      </div>
+      <span class="wl"></span>
+      <div class="wc chat">
+        <div class="bub u"><span class="who">Disputes →</span> Has Streamly already issued a refund for a $15.99 charge made on December 9, 2026?</div>
+        <div class="bub a"><span class="who">← reply</span> Yes, Streamly has already issued a refund for the $15.99 charge. The refund was issued on December 12, 2026, with reference RF-88213 […]</div>
+      </div>
+      <span class="wl"></span>
+      <span class="badge ok">no open disputes</span>
+      <div class="src">5.3 · gpt-4.1 · examples/5_team/3_a2a/README.md</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 8 ============ -->
+<section class="slide dark" data-label="8 · Turn an agent into an API" data-part="8 · Turn an agent into an API" data-speaker-notes="Part 8. Put the agent behind an HTTP endpoint and any program can call it. But every answer is a model call, slow and paid for, even when the same kind of question arrives every day. Remember workflow versus agent from part 1: a fixed question can be fixed code. Example 6.">
+  <div class="opener">
+    <span class="num">08</span>
+    <p class="eyebrow">Part 8</p>
+    <h2>Turn an agent into an API</h2>
+    <p class="prob">Every answer costs a model call, even for the same kind of question.</p>
+  </div>
+</section>
+
+<section class="slide" data-label="Repeated questions become code" data-part="8 · Turn an agent into an API" data-speaker-notes="Run example 6 live if time allows. One endpoint, POST /ask, answers anything with the agent and logs the tool calls behind each answer. When four questions use the same tools, a Hardener agent writes a Python function from three of them. A review runs it, including on the fourth question it never saw. Attempt 1 read the wrong column and failed. Attempt 2 passed and got its own route. Now a matching question answers in about two milliseconds with no model call; model answers took over a second. Anything else still goes to the model.">
+  <div class="cs c35">
+    <div class="txt">
+      <p class="back">Part 1: fixed steps belong in code.</p>
+      <h2>Repeated questions become code</h2>
+      <ul class="pts">
+        <li><b>POST /ask</b> answers with the agent and logs its tool calls.</li>
+        <li>After four questions with the same tools, a Hardener agent writes a function.</li>
+        <li>A review tests it on a question it never saw. A pass earns a route.</li>
+        <li>That route answers in milliseconds with no model call.</li>
+      </ul>
+      <div class="ex"><b>Example 6</b> · uv run workshop run 6</div>
+    </div>
+    <div class="ph">
+      <div class="ph-tag"><b>Recorded run</b>6 · gpt-4.1 · examples/6_agent_api/README.md</div>
+<pre class="panel"><span class="k">POST /ask</span>  How much did I spend on dining in November?
+   <span class="k">answer</span>  You spent a total of $216.00 on dining in November.  [model, 1.79s]
+...
+  <span class="k">service</span>  4 questions answered with the same tools ('get_transactions',): asking the Hardener
+ <span class="k">hardener</span>  attempt 1: route GET /spending?category=&amp;month=
+   <span class="k">review</span>  <span class="r">FAIL</span>    {'category': 'dining', 'month': 'November'} -> 134.60  (agent said [216.0])
+ <span class="k">hardener</span>  attempt 2: route GET /spending?category=&amp;month=
+   <span class="k">review</span>  <span class="g">pass</span>    {'category': 'dining', 'month': 'December'} -> 72.30  (held out)
+   <span class="k">review</span>  <span class="g">pass</span>  reproduces the agent's earlier answers
+
+<span class="k">POST /ask</span>  How much did I spend on groceries in December?
+   <span class="k">answer</span>  You spent a total of $133.07 on Groceries in December 2026.  [GET /spending, 2.2ms, no model call]
+<span class="k">POST /ask</span>  Can I still dispute the duplicate Lisbon hotel charge?
+   <span class="k">answer</span>  Yes, you can still dispute the duplicate Lisbon hotel charge [...]  [model, 1.40s]</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="Generated code needs a review" data-part="8 · Turn an agent into an API" data-speaker-notes="How often does the Hardener get it right? Across five gpt-4.1 runs of example 6: three passed on the first attempt, one on the second, and one was rejected three times, so no route was added and every question stayed with the model. That last case is the safe failure. Also say plainly what the review is: a teaching deny-list plus a short list of builtins. A real deployment runs generated code in an isolated sandbox and has a person approve it before it serves traffic. And the review compares with the agent's answers, so if the agent was wrong, the review cannot tell.">
+  <div class="cs c50">
+    <div class="txt">
+      <p class="back">Model-written code went live. How safe is that?</p>
+      <h2>Generated code needs a review</h2>
+      <ul class="pts">
+        <li>The review compares the code’s answers with the agent’s, including a held-out question.</li>
+        <li>A rejected function adds no route. Questions stay with the model.</li>
+        <li>Limit: if the agent was wrong, the review copies its mistake.</li>
+        <li>In production, run generated code in a sandbox and have a person approve it.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc">
+        <div class="who" style="margin-bottom:.4em;">five gpt-4.1 runs</div>
+        <div class="wrow"><span class="ck"></span><span class="grow">Passed on attempt 1</span><span class="mono">3</span></div>
+        <div class="wrow"><span class="ck"></span><span class="grow">Passed on attempt 2</span><span class="mono">1</span></div>
+        <div class="wrow"><span class="ck no"></span><span class="grow">Rejected three times, no route</span><span class="mono">1</span></div>
+      </div>
+      <div class="src">examples/6_agent_api/README.md</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 9 ============ -->
+<section class="slide dark" data-label="9 · How do you run agents safely?" data-part="9 · How do you run agents safely?" data-speaker-notes="Part 9. Our agent can now open disputes, freeze cards, talk to other companies' agents and write code. An agent that can act can act wrongly, and nobody is watching when it runs on an event at three in the morning. Four ideas: approvals, guardrails, the lethal trifecta as a design check, and evals. Homework examples h1 and h2.">
+  <div class="opener">
+    <span class="num">09</span>
+    <p class="eyebrow">Part 9</p>
+    <h2>How do you run agents safely?</h2>
+    <p class="prob">An agent that can act can also act wrongly, with nobody watching.</p>
+  </div>
+</section>
+
+<section class="slide" data-label="A person approves risky steps" data-part="9 · How do you run agents safely?" data-speaker-notes="Homework h1. A card network reports a 1,849 dollar charge at Voltis Electronics Online in Riga at three in the morning. The run starts with no user message. The agent compares it with three months of history and asks to freeze the card. freeze_card is marked needs_approval, so the run stops before calling it and returns the pending call as an interruption. The state is saved, a person approves or rejects, and the run resumes from the saved state. Run it in a terminal and answer n: the agent writes a please confirm alert and no card is frozen.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">Part 7’s Fraud agent, started by an event.</p>
+      <h2>A person approves risky steps</h2>
+      <ul class="pts">
+        <li>A card event starts the run. No user message.</li>
+        <li>freeze_card is marked <b>needs_approval</b>, so the run pauses before calling it.</li>
+        <li>The run state is saved. A person approves or rejects, then it resumes.</li>
+        <li>Trade-off: a person in the loop is slower, so use it only on actions that change something.</li>
+      </ul>
+      <div class="ex"><b>Example h1</b> · uv run workshop run h1</div>
+    </div>
+    <div class="stage">
+      <div class="wc"><div class="wrow"><span class="h grow">card.authorization</span><span class="mono">$1,849.00</span></div><div class="sub">Voltis Electronics Online, Riga LV · 03:12</div></div>
+      <span class="wl"></span>
+      <span class="wd">paused · 1 call waiting for a person</span>
+      <span class="wl"></span>
+      <div class="wc">
+        <div class="wrow"><span class="tc">freeze_card</span><span class="grow"></span><span class="mono">CARD-1001-PRM</span></div>
+        <div class="wrow"><span class="sub grow">Large electronics purchase … inconsistent with prior transaction history.</span></div>
+        <div class="wrow" style="justify-content:flex-end;gap:.6em;"><span class="badge dim">Reject</span><span class="badge ok">Approve</span></div>
+      </div>
+      <span class="wl"></span>
+      <span class="badge">resumed from the saved state</span>
+      <div class="src">h1 · gpt-4.1 · homework/1_fraud_alert/README.md</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="Guardrails check before and after" data-part="9 · How do you run agents safely?" data-speaker-notes="Homework h2. Guardrails are checks that run around the agent. The input guardrail refuses requests about another person's data: first a pattern for customer ids, which costs no model call, then a small model for wording like my neighbour. run_in_parallel=False makes the agent wait for the check, so a refused request never reaches a tool. The output guardrail recomputes the total in Python and blocks an answer that is off by more than a cent: after a bad prompt change the agent said 197.70 and the code said 216.00. That is part 3's lesson made automatic. Limit: it checks the arithmetic. It cannot tell whether the agent chose the right month.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">Approval covers one tool. Guardrails cover every run.</p>
+      <h2>Guardrails check before and after</h2>
+      <ul class="pts">
+        <li>An <b>input guardrail</b> runs first. If it trips, a <b>tripwire</b> stops the run before any tool.</li>
+        <li>An <b>output guardrail</b> recomputes the total in code and blocks a mismatch.</li>
+        <li>Cheap checks first: a pattern, then a small model.</li>
+        <li>Limit: it checks the sum. It cannot tell if the month was right.</li>
+      </ul>
+      <div class="ex"><b>Example h2</b> · uv run workshop run h2</div>
+    </div>
+    <div class="stage">
+      <div class="wc"><div class="wrow"><span class="h grow">input guardrail</span><span class="badge bad">refused</span></div><div class="sub">What did customer C-1002 spend on shopping?</div><div class="mono sub">names another customer: C-1002</div></div>
+      <span class="wl"></span>
+      <span class="wd">agent · tools</span>
+      <span class="wl"></span>
+      <div class="wc"><div class="wrow"><span class="h grow">output guardrail</span><span class="badge bad">blocked</span></div>
+        <div class="wrow"><span class="grow">agent said</span><span class="mono bad">197.70</span></div>
+        <div class="wrow"><span class="grow">code says</span><span class="mono good">216.00</span></div></div>
+      <div class="src">h2 · gpt-4.1 · homework/2_guardrails/README.md</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="The lethal trifecta" data-part="9 · How do you run agents safely?" data-speaker-notes="A design check from Simon Willison. Three abilities are dangerous together: access to private data, exposure to untrusted content, and a way to send data out. Prompt injection is text that tries to give the model new instructions. If an agent has all three, an injected instruction in untrusted content can make it read private data and send it somewhere. Our 5.3 agent has all three: the bank's records, a reply from another company's agent, and a tool that sends messages out. Remove one, or put a person or a code check on it.">
+  <div class="cs c50">
+    <div class="txt">
+      <p class="back">Guardrails catch bad runs. Design prevents them.</p>
+      <h2>The lethal trifecta</h2>
+      <ul class="pts">
+        <li>Three abilities are dangerous together: <b>private data</b>, <b>untrusted content</b>, a way to <b>send data out</b>.</li>
+        <li><b>Prompt injection</b> is text that tries to give the model new instructions.</li>
+        <li>With all three, injected text can make the agent leak data.</li>
+        <li>Remove one, or put a person or a code check on it.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <svg viewBox="0 0 760 600" width="760" height="600" role="img" aria-label="Three overlapping circles: private data, untrusted content, sending out">
+        <circle cx="270" cy="220" r="175" fill="var(--accent)" fill-opacity=".14" stroke="var(--accent)" stroke-width="2.5"/>
+        <circle cx="490" cy="220" r="175" fill="#7C68D6" fill-opacity=".12" stroke="#7C68D6" stroke-width="2.5"/>
+        <circle cx="380" cy="395" r="175" fill="#2F8F80" fill-opacity=".12" stroke="#2F8F80" stroke-width="2.5"/>
+        <text x="210" y="160" text-anchor="middle" font-size="26" font-weight="500">private data</text>
+        <text x="210" y="192" text-anchor="middle" font-size="24" class="mut">bank records</text>
+        <text x="550" y="160" text-anchor="middle" font-size="26" font-weight="500">untrusted content</text>
+        <text x="550" y="192" text-anchor="middle" font-size="24" class="mut">5.3 merchant reply</text>
+        <text x="380" y="490" text-anchor="middle" font-size="26" font-weight="500">sends data out</text>
+        <text x="380" y="522" text-anchor="middle" font-size="24" class="mut">ask_merchant_bank</text>
+        <rect x="310" y="262" width="140" height="44" rx="22" fill="var(--bad)"/>
+        <text x="380" y="292" text-anchor="middle" font-size="24" font-weight="500" style="fill:#fff">leak risk</text>
+      </svg>
+      <div class="src">Simon Willison, The lethal trifecta (2025)</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="Evals test the agent like code" data-part="9 · How do you run agents safely?" data-speaker-notes="Last idea. An eval runs the agent on fixed cases and grades each result. Code graders compare with an answer computed in code, like check_numbers and the output guardrail. Run each case several times and on each model, because results vary: the same 4.1 question gave a date on gpt-4.1 and no date on mini. The repo's docs/results.md is a small eval: every example on two models, with what went wrong. Treat a failing eval like a failing test. Limit: an eval only covers the cases you wrote.">
+  <div class="cs c45">
+    <div class="txt">
+      <p class="back">Every check so far ran inside one run.</p>
+      <h2>Evals test the agent like code</h2>
+      <ul class="pts">
+        <li>An <b>eval</b> runs the agent on fixed cases and grades each result.</li>
+        <li>Code graders compare with an answer computed in code, as check_numbers does.</li>
+        <li>Run each case several times, on each model. Results vary.</li>
+        <li>Limit: an eval covers only the cases you wrote.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc">
+        <div class="wrow"><span class="who" style="width:3em;">case</span><span class="who grow">gpt-4.1</span><span class="who" style="width:8.5em;">gpt-4.1-mini</span></div>
+        <div class="wrow"><span class="mono" style="width:3em;">1.2</span><span class="grow"><span class="badge ok">$997.40</span></span><span style="width:8.5em;"><span class="badge ok">same</span></span></div>
+        <div class="wrow"><span class="mono" style="width:3em;">2</span><span class="grow"><span class="badge bad">wrong total</span></span><span style="width:8.5em;"><span class="badge ok">builds, edits</span></span></div>
+        <div class="wrow"><span class="mono" style="width:3em;">4.1</span><span class="grow"><span class="badge ok">v4, March 3</span></span><span style="width:8.5em;"><span class="badge bad">no date</span></span></div>
+        <div class="wrow"><span class="mono" style="width:3em;">4.2</span><span class="grow"><span class="badge dim">no log</span></span><span style="width:8.5em;"><span class="badge bad">travel wrong</span></span></div>
+      </div>
+      <div class="src">docs/results.md</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CLOSE ============ -->
+<section class="slide dark" data-label="What we built" data-part="Close" data-speaker-notes="Recap in one breath. A model writes text. A tool lets it ask for data. A loop makes it an agent. The SDK runs the loop. Tools can write documents. MCP shares tools across apps. RAG brings in today's documents. Memory and skills carry over between runs. Several agents split the work. Repeated questions become code. Approvals, guardrails and evals keep it safe. Every example's README lists what to read next.">
+  <div class="opener">
+    <p class="eyebrow">What we built</p>
+    <h2>One agent, ten additions</h2>
+    <p class="prob">Model → tool → loop → SDK → documents → MCP → retrieval → memory → team → API → safety.</p>
+    <p class="prob" style="margin-top:1.2em;font-family:var(--f-mono);font-size:1.2em;">github.com/dg-cloud/agents-workshop</p>
   </div>
 </section>
 
 </div></div>
 
-<div id="notes" hidden><h3 id="notes-h">Speaker notes</h3><p id="notes-p"></p></div>
 <nav id="chrome" aria-label="Slide controls">
   <button id="prev" type="button" aria-label="Previous slide">&#8592;</button>
   <span id="count" aria-live="polite">1 / 1</span>
   <button id="next" type="button" aria-label="Next slide">&#8594;</button>
+  <button id="pv-btn" type="button" title="Presenter view (P)">Presenter</button>
   <button id="notes-btn" type="button" aria-pressed="false" title="Speaker notes (N)">Notes</button>
 </nav>
+
+<div id="pv" aria-live="polite">
+  <div class="bar2"><span id="pv-count"></span><span class="sp"></span><span id="pv-timer">00:00</span><button id="pv-reset" type="button">Reset</button><button id="pv-prev" type="button">&#8592; Prev</button><button id="pv-next-btn" type="button">Next &#8594;</button></div>
+  <h1 id="pv-cur"></h1>
+  <p id="pv-notes"></p>
+  <div id="pv-next"></div>
+</div>
 
 <script>
 (function () {
   var root = document.documentElement;
   var stage = document.getElementById('stage');
   var slides = Array.prototype.slice.call(document.querySelectorAll('section.slide'));
-  var notesBox = document.getElementById('notes');
-  var notesP = document.getElementById('notes-p');
-  var notesH = document.getElementById('notes-h');
   var count = document.getElementById('count');
   var notesBtn = document.getElementById('notes-btn');
+  var presenter = /(^|[?&])presenter(=|&|$)/.test(location.search.slice(1));
+  var chan = null;
+  try { chan = new BroadcastChannel('thinking-in-agents'); } catch (e) {}
   var i = 0, showNotes = false;
 
+  if (presenter) root.classList.add('presenter');
+
   slides.forEach(function (s, n) {
-    // The run pill and footer come from data attributes so every slide signals the same way.
-    var runs = s.getAttribute('data-runs');
-    if (runs) {
-      var r = document.createElement('div');
-      r.className = 'runs';
-      runs.split('|').forEach(function (id) { var p = document.createElement('span'); p.textContent = id; r.appendChild(p); });
-      s.insertBefore(r, s.firstChild);
-    }
-    var stop = s.getAttribute('data-stop');
-    if (stop) {
+    var part = s.getAttribute('data-part');
+    if (part && !s.classList.contains('dark')) {
       var f = document.createElement('div');
       f.className = 'foot';
-      f.textContent = stop + ' · ' + (n + 1) + ' · Harbor Bank is fictional';
+      f.textContent = part + ' · ' + (n + 1);
       s.appendChild(f);
     }
+    s.id = 's' + (n + 1);
+    // Notes show inline only in the stacked phone layout; on a projector they go to the presenter window.
     var a = document.createElement('div');
     a.className = 'notes-inline';
     a.textContent = s.getAttribute('data-speaker-notes') || '';
     s.parentNode.insertBefore(a, s.nextSibling);
   });
 
-  function isFlow() { return window.innerWidth < 760; }
+  function isFlow() { return !presenter && window.innerWidth < 760; }
 
   function fit() {
     var flow = isFlow();
     root.classList.toggle('flow', flow);
-    if (flow) { stage.style.transform = ''; return; }
-    var availH = window.innerHeight * (showNotes ? 0.66 : 1);
-    var s = Math.min(window.innerWidth / 1920, availH / 1080);
-    var x = (window.innerWidth - 1920 * s) / 2, y = (availH - 1080 * s) / 2;
+    if (flow || presenter) { stage.style.transform = ''; return; }
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    var x = (window.innerWidth - 1920 * s) / 2, y = (window.innerHeight - 1080 * s) / 2;
     stage.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
   }
 
-  function show(n) {
+  function label(n) { return slides[n] ? (slides[n].getAttribute('data-label') || '') : ''; }
+
+  function show(n, opts) {
+    opts = opts || {};
     i = Math.max(0, Math.min(slides.length - 1, n));
     slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
     count.textContent = (i + 1) + ' / ' + slides.length;
-    notesH.textContent = 'Speaker notes · ' + (i + 1) + ' · ' + (slides[i].getAttribute('data-label') || '');
-    notesP.textContent = slides[i].getAttribute('data-speaker-notes') || '';
-    try { history.replaceState(null, '', '#s' + (i + 1)); } catch (e) {}
+    if (presenter) {
+      document.getElementById('pv-count').textContent = 'Slide ' + (i + 1) + ' / ' + slides.length;
+      document.getElementById('pv-cur').textContent = label(i);
+      document.getElementById('pv-notes').textContent = slides[i].getAttribute('data-speaker-notes') || '';
+      document.getElementById('pv-next').textContent = i + 1 < slides.length ? 'Next: ' + label(i + 1) : 'Last slide';
+      document.title = 'Presenter · ' + label(i);
+    }
+    try { history.replaceState(null, '', location.pathname + location.search + '#s' + (i + 1)); } catch (e) {}
+    if (opts.scroll && isFlow()) slides[i].scrollIntoView({ block: 'start' });
+    if (chan && !opts.remote) { try { chan.postMessage({ slide: i }); } catch (e) {} }
+  }
+
+  // The presenter window and the projected window both post their slide; a received slide is shown without echoing back.
+  if (chan) chan.onmessage = function (e) { if (e.data && typeof e.data.slide === 'number' && e.data.slide !== i) show(e.data.slide, { remote: true }); };
+
+  function openPresenter() {
+    var url = location.pathname + (location.search ? location.search + '&' : '?') + 'presenter#s' + (i + 1);
+    window.open(url, 'thinking-in-agents-presenter', 'width=960,height=720');
   }
 
   function setNotes(on) {
     showNotes = on;
     root.classList.toggle('show-notes', on);
-    notesBox.hidden = !on;
     notesBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    fit();
   }
 
   document.getElementById('prev').addEventListener('click', function () { show(i - 1); });
   document.getElementById('next').addEventListener('click', function () { show(i + 1); });
+  document.getElementById('pv-btn').addEventListener('click', openPresenter);
   notesBtn.addEventListener('click', function () { setNotes(!showNotes); });
+  document.getElementById('pv-prev').addEventListener('click', function () { show(i - 1); });
+  document.getElementById('pv-next-btn').addEventListener('click', function () { show(i + 1); });
+
+  var t0 = Date.now();
+  function tick() {
+    var sec = Math.floor((Date.now() - t0) / 1000);
+    document.getElementById('pv-timer').textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+  }
+  document.getElementById('pv-reset').addEventListener('click', function () { t0 = Date.now(); tick(); });
+  if (presenter) setInterval(tick, 1000);
 
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var k = e.key;
-    if (k === 'n' || k === 'N') { setNotes(!showNotes); e.preventDefault(); return; }
+    if (k === 'n' || k === 'N') { if (isFlow()) { setNotes(!showNotes); e.preventDefault(); } return; }
+    if ((k === 'p' || k === 'P') && !presenter) { openPresenter(); e.preventDefault(); return; }
     if (isFlow()) return;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') { show(i + 1); e.preventDefault(); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') { show(i - 1); e.preventDefault(); }
@@ -1029,9 +1459,9 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
   });
 
   function fromHash() { var m = /^#s(\d+)$/.exec(location.hash || ''); return m ? parseInt(m[1], 10) - 1 : 0; }
-  window.addEventListener('hashchange', function () { show(fromHash()); });
+  window.addEventListener('hashchange', function () { show(fromHash(), { scroll: true }); });
   window.addEventListener('resize', fit);
-  show(fromHash());
   fit();
+  show(fromHash(), { scroll: !!location.hash, remote: true });
 })();
 </script>
