@@ -1,0 +1,34 @@
+# h2 Guardrails
+
+## What if
+
+Checks ran before and after the agent? An input guardrail refuses requests for another person's data before the
+agent sees them. An output guardrail recomputes the agent's total in code and blocks an answer that is off by more
+than $0.01.
+
+## Run it
+
+```
+uv run workshop run h2
+```
+
+Five runs: a normal question that passes, a question naming customer C-1002 and one about a neighbour's account
+(both refused), a groceries total that matches the code, and a run after a prompt change ("leave purchases under
+$20 out of every total") whose total no longer matches and is blocked.
+
+## How it's built
+
+| What | Where |
+|---|---|
+| A small model that judges whose data a request is about | `main.py:41` |
+| Input guardrail: a pattern for customer ids, then the model | `main.py:54` |
+| Structured answer, so the guardrail can read the filter and total | `main.py:69` |
+| The same sum done in Python | `main.py:79` |
+| Output guardrail: compare the two totals | `main.py:86` |
+| 4.1's agent with both guardrails | `main.py:98` |
+| The prompt change that trips the output check | `main.py:109` |
+| Catch each tripwire and print why it tripped | `main.py:114` |
+
+`run_in_parallel=False` on the input guardrail makes the agent wait for the check, so a refused request never
+reaches a tool. The output check confirms the arithmetic for the filter the agent reports; whether the agent chose
+the right month or category is not something it can see.
