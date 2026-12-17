@@ -13,7 +13,7 @@ from agent_workshop import bank
 from agent_workshop.model import model
 from agent_workshop.trace import print_run
 
-QUESTION = "Compare my travel spending in November with October. What was the biggest item?"
+QUESTION = "Compare my travel spending in November with October."
 
 agent = Agent(
     name="Assistant",

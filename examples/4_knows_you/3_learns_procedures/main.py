@@ -51,9 +51,10 @@ def instructions(context, agent) -> str:
     return (
         f"{base.instructions(context, agent)}\n\n"
         f"Saved skills:\n{skill_index()}\n"
-        "Before any task, check the saved skills above. If one matches, call read_skill and follow its "
-        "steps exactly. When the customer corrects how you did something, save the corrected procedure "
-        "with save_skill."
+        # Smaller models skip a soft "check your skills"; naming the exact first call makes it stick.
+        "If the request matches a saved skill above, your first tool call must be read_skill with that "
+        "skill's name, and every step it lists must be done before you answer. When the customer "
+        "corrects how you did something, save the corrected procedure with save_skill."
     )
 
 
