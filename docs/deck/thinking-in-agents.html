@@ -871,67 +871,216 @@ T-5012  Casa Alfama Hotel  -451.20
   </div>
 </section>
 
-<section class="slide" data-label="Retrieve, then answer" data-part="5 · What is RAG?" data-speaker-notes="RAG means retrieval-augmented generation: search your own documents, put the best chunks in the context, then answer. The usual pipeline splits documents into chunks, turns each chunk into an embedding, a list of numbers where similar meanings sit close together, and at question time finds the nearest chunks. Our search_policies in example 4.1 is simpler on purpose: it counts keyword matches, in src/agent_workshop/bank.py line 119. It is a tool, so the agent decides when to search. Each chunk carries its title and date, so the answer can cite them. Limit: if search misses the right chunk, the answer is wrong however good the model is.">
-  <div class="cs c45">
+<section class="slide" data-label="Retrieve, then answer" data-part="5 · What is RAG?" data-speaker-notes="RAG means retrieval-augmented generation. Before the model answers, find the right text in your own documents and put it in the context. Every RAG system has two halves. At index time, once per document, you parse it to text, split it into chunks, embed each chunk and store it with its metadata. At ask time, for every question, you search, filter, rerank, and hand the top chunks to the model, which answers and cites them. The next four slides take those steps one at a time. In example 4.1, search is a tool, search_policies, so the agent decides when to look. Limit: the model can only be as right as the chunks it was given. If retrieval misses, the answer is wrong however good the model is.">
+  <div class="cs c40">
     <div class="txt">
       <p class="back">The model can't know today's card terms.</p>
       <h2>Retrieve, then answer</h2>
       <ul class="pts">
-        <li><b>RAG</b>, retrieval-augmented generation: search your documents, add the best chunks to the context, then answer.</li>
-        <li>Most systems search by <b>embeddings</b>, vectors that place similar meanings close together.</li>
-        <li>4.1 makes search a tool and ranks by keyword matches.</li>
-        <li>Limit: a missed chunk means a wrong answer.</li>
-      </ul>
-    </div>
-    <div class="stage">
-      <div class="wc"><span class="stepn">1</span><span class="h">Question</span><div class="sub">Can I still dispute the hotel charge?</div></div>
-      <span class="wl"></span>
-      <div class="wc"><span class="stepn">2</span><span class="tc">search_policies("dispute deadline for card charges")</span></div>
-      <span class="wl"></span>
-      <div class="wc"><span class="stepn">3</span><span class="h">Top chunks, with title and date</span>
-        <div class="wrow"><span class="grow mono">[Card Terms v4 | … | 2026-10-01]</span><span class="badge">in context</span></div></div>
-      <span class="wl"></span>
-      <div class="wc"><span class="stepn">4</span><span class="h">Answer that cites the chunk</span></div>
-      <div class="src">src/agent_workshop/bank.py:119</div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-label="The newest document wins" data-part="5 · What is RAG?" data-speaker-notes="Search returns several chunks and they can disagree. The policy folder has Card Terms v3 with 60 days, v4 with 120 days, and a forum post that says 30. Example 4.1's instructions say which source wins: the newest official terms. In the recorded run on gpt-4.1, the agent looked up the charges, searched the policies, cited v4, and worked out the deadline: March 3, 2027. gpt-4.1-mini also cited v4 but never looked up the charges, so it gave no date.">
-  <div class="cs c45">
-    <div class="txt">
-      <p class="back">Search returns several chunks. They can disagree.</p>
-      <h2>The newest document wins</h2>
-      <ul class="pts">
-        <li>Three sources give a dispute deadline, and each says something different.</li>
-        <li>The instructions say the newest official terms win.</li>
-        <li>The agent cites Card Terms v4 and works out the date.</li>
-        <li>Without that rule, the model may pick any of the three.</li>
+        <li><b>RAG</b>, retrieval-augmented generation: find the right text in your documents and put it in the context before the model answers.</li>
+        <li><b>Index time</b>, once per document: chunk, embed, store with metadata.</li>
+        <li><b>Ask time</b>, every question: search, filter, rerank, then generate from the top chunks.</li>
+        <li>Limit: a chunk that is never retrieved can't be used.</li>
       </ul>
       <div class="ex"><b>Example 4.1</b> · uv run workshop run 4.1</div>
     </div>
     <div class="stage">
-      <div class="wc"><div class="wrow"><span class="grow">Card Terms v3</span><span class="mono">60 days</span><span class="badge dim">superseded</span></div></div>
-      <div style="height:.6em"></div>
-      <div class="wc hot"><div class="wrow"><span class="grow h">Card Terms v4</span><span class="mono">120 days</span><span class="badge ok">current</span></div></div>
-      <div style="height:.6em"></div>
-      <div class="wc"><div class="wrow"><span class="grow">Forum post</span><span class="mono">30 days</span><span class="badge bad">unofficial</span></div></div>
-      <span class="wl"></span>
-      <div class="wc chat"><div class="bub a">…within 120 days of the transaction date. You have until March 3, 2027, to file a dispute.</div></div>
-      <div class="src">4.1 · gpt-4.1 · examples/4_knows_you/README.md</div>
+      <div class="who" style="align-self:flex-start;margin-bottom:.4em;">index time · once per document</div>
+      <div class="hstack">
+        <div class="wc dim"><span class="stepn">1</span>parse</div>
+        <div class="wc dim"><span class="stepn">2</span>chunk</div>
+        <div class="wc dim"><span class="stepn">3</span>embed</div>
+        <div class="wc dim"><span class="stepn">4</span>store</div>
+      </div>
+      <div class="who" style="align-self:flex-start;margin:1.2em 0 .4em;">ask time · every question</div>
+      <div class="hstack">
+        <div class="wc dim"><span class="stepn">5</span>search</div>
+        <div class="wc dim"><span class="stepn">6</span>filter</div>
+        <div class="wc dim"><span class="stepn">7</span>rerank</div>
+        <div class="wc dim"><span class="stepn">8</span>generate</div>
+      </div>
+      <span class="wl" style="margin-top:.8em;"></span>
+      <div class="wc hot">
+        <div class="who">context for the model</div>
+        <div class="wrow"><span class="grow">Can I still dispute the hotel charge?</span><span class="badge dim">question</span></div>
+        <div class="wrow"><span class="grow mono hl">[Card Terms v4, 2026-10-01] … within 120 days …</span><span class="badge">top chunk</span></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="slide" data-label="Better retrieval, fewer misses" data-part="5 · What is RAG?" data-speaker-notes="When retrieval misses, the answer is wrong. Anthropic measured how often the right chunk was missing from the top 20 results. All three numbers are against plain embeddings. Contextual embeddings, where each chunk gets a sentence about its document before it is embedded, cut misses by 35 percent. Adding contextual BM25, a keyword ranking formula, cut them by 49 percent. Adding reranking, where a second model rescores the top results, cut them by 67 percent. Trade-off: each step adds work at indexing or query time.">
+<section class="slide" data-label="Chunk, embed and store" data-part="5 · What is RAG?" data-speaker-notes="Index time. First parse every file to plain text: PDFs, HTML pages, and scanned pages through OCR. Then chunk. A whole policy is too big and too mixed to rank well, so split it into pieces of a few hundred tokens. Neighbouring chunks overlap, so a sentence cut at a boundary still appears whole in one of them. The highlighted words here are in both chunks. Then embed: an embedding model turns each chunk into a vector, a long list of numbers, and similar meanings land close together. The numbers on the slide are made up. Last, store the vector with metadata: title, source, effective date, status. You will need that metadata twice: to filter out stale documents and to cite the source. Example 4.1 skips chunking. Each policy file is short, so it is one chunk.">
+  <div class="cs c40">
+    <div class="txt">
+      <p class="back">Index time, once per document.</p>
+      <h2>Chunk, embed and store</h2>
+      <ul class="pts">
+        <li><b>Parse</b> each file to plain text: PDF, HTML, scanned pages.</li>
+        <li><b>Chunk</b> into a few hundred tokens, with an <b>overlap</b> so a sentence cut at a boundary survives whole.</li>
+        <li><b>Embed</b>: a model turns each chunk into a vector. Similar meanings land close together.</li>
+        <li><b>Store</b> the vector with <b>metadata</b>: title, date, status. Filters and citations need it.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc">
+        <div class="who" style="margin-bottom:.3em;">Card Terms v4 → 2 chunks</div>
+        <div class="wrow"><span class="stepn">#1</span><span class="grow"><span class="dim">From 1 October 2026, card transactions can be disputed within 120 days …</span> <span class="hl" style="background:var(--accent-soft);border-radius:.2em;">This includes duplicate charges</span></span></div>
+        <div class="wrow"><span class="stepn">#2</span><span class="grow"><span class="hl" style="background:var(--accent-soft);border-radius:.2em;">This includes duplicate charges</span> <span class="dim">… provisional credit within 5 business days …</span></span></div>
+        <div class="more" style="margin-top:.3em;">highlighted: the overlap, stored in both chunks</div>
+      </div>
+      <span class="wl"></span>
+      <div class="wc hot">
+        <div class="who" style="margin-bottom:.3em;">one stored chunk</div>
+        <div class="wrow"><span class="who" style="width:5.5em;">vector</span><span class="grow mono">[0.12, −0.41, 0.08, …]</span></div>
+        <div class="wrow"><span class="who" style="width:5.5em;">metadata</span><span class="grow"><span class="badge">Card Terms v4</span> <span class="badge">2026-10-01</span> <span class="badge ok">current</span></span></div>
+        <div class="wrow"><span class="who" style="width:5.5em;">text</span><span class="grow dim">This includes duplicate charges …</span></div>
+      </div>
+      <div class="more" style="margin-top:.5em;">vector values illustrative</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="Hybrid search, then rerank" data-part="5 · What is RAG?" data-speaker-notes="Ask time. Vector search compares the question's vector with every chunk's vector, so it finds the same meaning in different words: how long do I have matches within 120 days. It misses exact tokens such as a card name, a version number or an id. BM25 is the classic keyword ranking formula, and it catches exactly those. Hybrid search runs both and fuses the two ranked lists. The common way is reciprocal rank fusion: each chunk scores one over sixty plus its rank in each list, and the scores add up. Sixty is the constant from the original paper. Then a reranker, a model that reads the question and each candidate together, rescores the top results, and you keep the best few. The ranks on the slide are illustrative. Be honest about 4.1: it ranks whole files by counting keyword matches, a teaching shortcut. For real documents, swap in a vector index plus BM25.">
+  <div class="cs c40">
+    <div class="txt">
+      <p class="back">Ask time, every question.</p>
+      <h2>Hybrid search, then rerank</h2>
+      <ul class="pts">
+        <li><b>Vector search</b> finds the same meaning in other words.</li>
+        <li><b>BM25</b> ranks exact words: card names, ids, “v4”.</li>
+        <li><b>Hybrid search</b> runs both and fuses the lists with <b>reciprocal rank fusion</b>.</li>
+        <li>A <b>reranker</b> rescores the top results. Keep the best few.</li>
+        <li>4.1 counts keyword matches, a teaching shortcut.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <span class="tc">how long do I have to dispute a double charge?</span>
+      <span class="wl"></span>
+      <div class="hstack">
+        <div class="wc">
+          <div class="who">vector · meaning</div>
+          <div class="wrow"><span class="stepn">1</span><span class="grow">Card Terms v4</span></div>
+          <div class="wrow dim"><span class="stepn">2</span><span class="grow">Card Terms v3</span></div>
+          <div class="wrow dim"><span class="stepn">3</span><span class="grow">Forum post</span></div>
+        </div>
+        <div class="wc">
+          <div class="who">BM25 · exact words</div>
+          <div class="wrow dim"><span class="stepn">1</span><span class="grow">Forum post</span></div>
+          <div class="wrow"><span class="stepn">2</span><span class="grow">Card Terms v4</span></div>
+          <div class="wrow dim"><span class="stepn">3</span><span class="grow">Card Terms v3</span></div>
+        </div>
+      </div>
+      <span class="wl"></span>
+      <span class="wd">fuse: add 1 / (60 + rank) from each list</span>
+      <span class="wl"></span>
+      <div class="wc hot">
+        <div class="who">reranker · top 3</div>
+        <div class="wrow"><span class="stepn">1</span><span class="grow hl">Card Terms v4</span><span class="badge">to context</span></div>
+        <div class="wrow dim"><span class="stepn">2</span><span class="grow">Forum post</span></div>
+        <div class="wrow dim"><span class="stepn">3</span><span class="grow">Card Terms v3</span></div>
+      </div>
+      <div class="more" style="margin-top:.5em;">ranks illustrative</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="The newest document wins" data-part="5 · What is RAG?" data-speaker-notes="Search returns several chunks and they can disagree. The policy folder has Card Terms v3 with 60 days, v4 with 120 days, and a forum post that says 30. All three match the question, so ranking alone will not drop the wrong two. Example 4.1 handles it with a prompt rule: follow the newest current document from the bank and treat forum posts as unverified. That works on gpt-4.1, but the model has to obey it. A production pipeline also handles it in the index: every chunk carries status and effective date as metadata, and the search filters on them before ranking, so v3 and the forum post never reach the context. Use both: the filter for what you know is stale, the rule for what slips through. In the recorded gpt-4.1 run, the agent looked up the charges, cited v4 and worked out the deadline: March 3, 2027.">
+  <div class="cs c40">
+    <div class="txt">
+      <p class="back">Search returns several chunks. They can disagree.</p>
+      <h2>The newest document wins</h2>
+      <ul class="pts">
+        <li>Three sources give a dispute deadline: 60, 120 and 30 days.</li>
+        <li><b>Prompt rule</b> (4.1): the newest current document wins. The model has to obey it.</li>
+        <li><b>Metadata filter</b>: search only chunks marked current, dated on or before today. Stale ones never reach the context.</li>
+        <li>Use both: the filter for known stale documents, the rule for the rest.</li>
+      </ul>
+      <div class="ex"><b>Example 4.1</b> · uv run workshop run 4.1</div>
+    </div>
+    <div class="stage">
+      <span class="wd">filter: status = current · date ≤ today</span>
+      <span class="wl"></span>
+      <div class="wc dim"><div class="wrow"><span class="grow">Card Terms v3</span><span class="mono">60 days</span><span class="badge bad">filtered out</span></div></div>
+      <div style="height:.6em"></div>
+      <div class="wc hot"><div class="wrow"><span class="grow h">Card Terms v4</span><span class="mono hl">120 days</span><span class="badge ok">current</span></div></div>
+      <div style="height:.6em"></div>
+      <div class="wc dim"><div class="wrow"><span class="grow">Forum post</span><span class="mono">30 days</span><span class="badge bad">filtered out</span></div></div>
+      <span class="wl"></span>
+      <div class="wc chat"><div class="bub a">…within 120 days of the transaction date. You have until <span class="hl">March 3, 2027</span>, to file a dispute.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="Cite the chunk, then check it" data-part="5 · What is RAG?" data-speaker-notes="Grounding means every claim in the answer comes from a retrieved chunk. Ask the model to cite the chunk behind each claim. Example 4.1 asks for citations as title and date, and the recorded answer cites the Card Terms effective 2026-10-01. Then check the citations in code, because a model can cite a document it never saw. Two cheap checks: the cited document was in this run's retrieved set, and the key words, here 120 days, appear in that chunk. The second answer on the slide cites a Card Terms v5 that was never retrieved, so it fails. A failed check retries or says it cannot confirm, before the customer sees it. 4.1 does not check yet. It is the same idea as part 7's check_numbers: let code verify what code can.">
+  <div class="cs c40">
+    <div class="txt">
+      <p class="back">An answer is only as good as its source.</p>
+      <h2>Cite the chunk, then check it</h2>
+      <ul class="pts">
+        <li><b>Grounding</b>: every claim comes from a retrieved chunk.</li>
+        <li>Ask the model to <b>cite</b> the chunk behind each claim. 4.1 asks for [title, date].</li>
+        <li>Check in code: the cited chunk was retrieved, and the quoted words are in it.</li>
+        <li>A failed check retries or says it can't confirm. 4.1 does not check yet.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc">
+        <div class="who" style="margin-bottom:.3em;">answer</div>
+        <div>…disputed within <span class="hl">120 days</span> of the transaction date <span class="badge">[Card Terms v4, 2026-10-01]</span></div>
+      </div>
+      <span class="wl"></span>
+      <div class="wc hot">
+        <div class="wrow"><span class="ck"></span><span class="grow">cited chunk was retrieved this run</span></div>
+        <div class="wrow"><span class="ck"></span><span class="grow">“120 days” appears in that chunk</span></div>
+      </div>
+      <div style="height:1.4em"></div>
+      <div class="wc dim">
+        <div class="who" style="margin-bottom:.3em;">another answer</div>
+        <div>…within 180 days <span class="badge">[Card Terms v5, 2026-12-01]</span></div>
+      </div>
+      <span class="wl"></span>
+      <div class="wc"><div class="wrow"><span class="ck no"></span><span class="grow bad">never retrieved: retry or say it can't confirm</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="Measure retrieval on its own" data-part="5 · What is RAG?" data-speaker-notes="When an answer is wrong, you need to know which half failed: retrieval or generation. So evaluate retrieval on its own. Write questions and label each with the chunk that answers it. Run only the search and record whether that chunk is in the top k results. Recall at k is the share of questions where it is. The table is illustrative: two of three questions found their chunk in the top five, so recall at 5 is two thirds, and the third question tells you what to fix. Answer quality is a separate eval with its own graders, which part 9 covers. Rerun the retrieval eval every time you change chunk size, the embedding model or the ranking.">
+  <div class="cs c40">
+    <div class="txt">
+      <p class="back">A wrong answer: bad retrieval or bad generation?</p>
+      <h2>Measure retrieval on its own</h2>
+      <ul class="pts">
+        <li>Label test questions with the chunk that answers them.</li>
+        <li><b>Recall@k</b>: the share of questions whose right chunk is in the top k results.</li>
+        <li>Run it on search alone, with no model answer. A miss points at retrieval.</li>
+        <li>Rerun it after any change to chunking, embeddings or ranking.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="wc">
+        <table class="t">
+          <tr><th>question</th><th>right chunk</th><th>top 5?</th></tr>
+          <tr class="dim"><td>How long do I have to dispute?</td><td>Card Terms v4</td><td class="n good">yes</td></tr>
+          <tr class="dim"><td>Foreign fee on Premier?</td><td>Fee schedule 2026</td><td class="n good">yes</td></tr>
+          <tr><td>When does interest pause?</td><td>Goal Saver</td><td class="n bad">no, rank 7</td></tr>
+        </table>
+      </div>
+      <span class="wl"></span>
+      <div class="wc hot"><div class="wrow"><span class="grow h">recall@5</span><span class="mono hl">2 / 3</span></div></div>
+      <div class="more" style="margin-top:.5em;">illustrative · answer quality is a separate eval, part 9</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-label="Better retrieval, fewer misses" data-part="5 · What is RAG?" data-speaker-notes="Once you measure misses, you can reduce them. Anthropic measured how often the right chunk was missing from the top 20 results, which is one minus recall at 20. All three numbers are against plain embeddings. Contextual embeddings, where each chunk gets a sentence about its document before it is embedded, cut misses by 35 percent. Adding contextual BM25, a keyword ranking formula, cut them by 49 percent. Adding reranking, where a second model rescores the top results, cut them by 67 percent. Trade-off: each step adds work at indexing or query time.">
   <div class="cs c50">
     <div class="txt">
-      <p class="back">A missed chunk means a wrong answer.</p>
+      <p class="back">Recall tells you how often you miss. This is how to miss less.</p>
       <h2>Better retrieval, fewer misses</h2>
       <ul class="pts">
+        <li>Anthropic measured misses as 1 − recall@20.</li>
         <li><b>Contextual embeddings</b>: each chunk gets a sentence about its document before it is embedded.</li>
-        <li><b>BM25</b> is a keyword ranking formula. It catches exact terms such as card numbers.</li>
-        <li><b>Reranking</b>: a second model rescores the top results.</li>
+        <li>Adding <b>BM25</b> and <b>reranking</b>, as in hybrid search, cuts misses further.</li>
         <li>Trade-off: each step adds indexing or query cost.</li>
       </ul>
     </div>
