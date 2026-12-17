@@ -270,13 +270,13 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
   </div>
 </section>
 
-<section class="slide" data-label="Text in, text out" data-part="0 · How does chat completion work?" data-speaker-notes="A model reads tokens, which are word pieces, and returns a probability for each possible next token. The runtime picks one, appends it, and asks again until the model emits a stop token. That whole reply is a chat completion. Temperature decides how often a less likely token is picked. The numbers in the bars are illustrative, not from a real model. Two consequences for today: the model produces likely text, which is usually right and sometimes confidently wrong, and it cannot run code or look anything up by itself.">
+<section class="slide" data-label="Text in, text out" data-part="0 · How does chat completion work?" data-speaker-notes="A model reads tokens, which are word pieces, and returns a probability for each possible next token. Sampling picks one, appends it, and asks again until the model emits a stop token. That whole reply is a chat completion. Temperature decides how often a less likely token is picked. The numbers in the bars are illustrative, not from a real model. Two consequences for today: the model produces likely text, which is usually right and sometimes confidently wrong, and it cannot run code or look anything up by itself.">
   <div class="cs c50">
     <div class="txt">
       <h2>Text in, text out</h2>
       <ul class="pts">
         <li>A model reads <b>tokens</b>, word pieces of about three quarters of a word, and scores every possible next token.</li>
-        <li>The runtime picks one, appends it and asks again. The finished reply is a <b>chat completion</b>.</li>
+        <li>Sampling picks one, appends it and asks again. The finished reply is a <b>chat completion</b>.</li>
         <li><b>Temperature</b> sets how often a less likely token is picked.</li>
         <li>Limit: it writes likely text. It cannot run code or look anything up.</li>
       </ul>
@@ -332,7 +332,7 @@ html.flow.show-notes .notes-inline { display: block; margin: 0 0 6px; padding: 1
   </div>
 </section>
 
-<section class="slide" data-label="The model only sees its context" data-part="0 · How does chat completion work?" data-speaker-notes="Whatever is in that list is the model's whole world for one reply. That is its context. The context window is the most tokens one call can hold. The system prompt is the first message: the role, facts such as today's date, and the rules. Anything outside the window the model cannot know. Everything we build today is a way to put the right text into this window: tool results, policy passages, memory. More is not better: a full window costs more and the model attends to it less well.">
+<section class="slide" data-label="The model only sees its context" data-part="0 · How does chat completion work?" data-speaker-notes="Whatever is in that list is the model's whole world for one reply. That is its context. The context window is the most tokens one call can hold. The system prompt is the first message: the role, facts such as today's date, and the rules. Anything outside the window the model cannot know. Everything we build today is a way to put the right text into this window: tool results, policy chunks, memory. More is not better: a full window costs more and the model attends to it less well.">
   <div class="cs c50">
     <div class="txt">
       <p class="back">The list is all the model gets.</p>
@@ -512,14 +512,14 @@ T-5012  Casa Alfama Hotel  -451.20
   </div>
 </section>
 
-<section class="slide" data-label="Every loop needs a stopping rule" data-part="1 · What is an agent?" data-speaker-notes="Step five. The loop on the last slide has two exits. The normal one: the model stops asking for tools. The safety one: max_steps. Without it a confused model can ask for tools forever, and every round is a paid model call. In example 1.3, set max_steps to 1 at main.py line 49 and ask the same question: the loop prints Stopped: hit the step limit, and gives no answer. In production you also cap time and cost.">
+<section class="slide" data-label="Every loop needs a stop condition" data-part="1 · What is an agent?" data-speaker-notes="Step five. The loop on the last slide has two exits. The normal one: the model stops asking for tools. The safety one: max_steps. Without it a confused model can ask for tools forever, and every round is a paid model call. In example 1.3, set max_steps to 1 at main.py line 49 and ask the same question: the loop prints Stopped: hit the step limit, and gives no answer. In production you also cap time and cost.">
   <div class="cs c45">
     <div class="txt">
       <p class="back">The loop has two ways out.</p>
-      <h2>Every loop needs a stopping rule</h2>
+      <h2>Every loop needs a stop condition</h2>
       <ul class="pts">
         <li>Normal exit: the model stops asking for tools and answers.</li>
-        <li>Safety exit: <b>max_steps</b> caps the rounds. 1.3 allows five.</li>
+        <li>Iteration limit: <b>max_steps</b> caps the rounds. 1.3 allows five.</li>
         <li>Why: a confused model can loop forever, and every round is a paid call.</li>
         <li>Production agents also cap time and cost.</li>
       </ul>
@@ -597,7 +597,7 @@ T-5012  Casa Alfama Hotel  -451.20
       <ul class="pts">
         <li><b>Agent</b> holds the instructions, which become the system prompt, and the tools.</li>
         <li><b>function_tool</b> writes the JSON Schema from type hints and the docstring.</li>
-        <li><b>Runner.run</b> runs the loop. <b>max_turns</b> is its stopping rule.</li>
+        <li><b>Runner.run</b> runs the loop. <b>max_turns</b> is its stop condition.</li>
         <li>Trade-off: the loop is hidden, so you debug from traces.</li>
       </ul>
       <div class="ex"><b>Example 1.5</b> · uv run workshop explain 1.5</div>
@@ -871,16 +871,16 @@ T-5012  Casa Alfama Hotel  -451.20
   </div>
 </section>
 
-<section class="slide" data-label="Retrieve, then answer" data-part="5 · What is RAG?" data-speaker-notes="RAG means retrieval-augmented generation: search your own documents, put the best passages in the context, then answer. The usual pipeline splits documents into chunks, turns each chunk into an embedding, a list of numbers where similar meanings sit close together, and at question time finds the nearest chunks. Our search_policies in example 4.1 is simpler on purpose: it counts keyword matches, in src/agent_workshop/bank.py line 119. It is a tool, so the agent decides when to search. Each passage carries its title and date, so the answer can cite them. Limit: if search misses the right passage, the answer is wrong however good the model is.">
+<section class="slide" data-label="Retrieve, then answer" data-part="5 · What is RAG?" data-speaker-notes="RAG means retrieval-augmented generation: search your own documents, put the best chunks in the context, then answer. The usual pipeline splits documents into chunks, turns each chunk into an embedding, a list of numbers where similar meanings sit close together, and at question time finds the nearest chunks. Our search_policies in example 4.1 is simpler on purpose: it counts keyword matches, in src/agent_workshop/bank.py line 119. It is a tool, so the agent decides when to search. Each chunk carries its title and date, so the answer can cite them. Limit: if search misses the right chunk, the answer is wrong however good the model is.">
   <div class="cs c45">
     <div class="txt">
       <p class="back">The model can't know today's card terms.</p>
       <h2>Retrieve, then answer</h2>
       <ul class="pts">
-        <li><b>RAG</b>, retrieval-augmented generation: search your documents, add the best passages to the context, then answer.</li>
-        <li>Most systems search by <b>embeddings</b>, number lists that place similar meanings close together.</li>
+        <li><b>RAG</b>, retrieval-augmented generation: search your documents, add the best chunks to the context, then answer.</li>
+        <li>Most systems search by <b>embeddings</b>, vectors that place similar meanings close together.</li>
         <li>4.1 makes search a tool and ranks by keyword matches.</li>
-        <li>Limit: a missed passage means a wrong answer.</li>
+        <li>Limit: a missed chunk means a wrong answer.</li>
       </ul>
     </div>
     <div class="stage">
@@ -888,19 +888,19 @@ T-5012  Casa Alfama Hotel  -451.20
       <span class="wl"></span>
       <div class="wc"><span class="stepn">2</span><span class="tc">search_policies("dispute deadline for card charges")</span></div>
       <span class="wl"></span>
-      <div class="wc"><span class="stepn">3</span><span class="h">Top passages, with title and date</span>
+      <div class="wc"><span class="stepn">3</span><span class="h">Top chunks, with title and date</span>
         <div class="wrow"><span class="grow mono">[Card Terms v4 | … | 2026-10-01]</span><span class="badge">in context</span></div></div>
       <span class="wl"></span>
-      <div class="wc"><span class="stepn">4</span><span class="h">Answer that cites the passage</span></div>
+      <div class="wc"><span class="stepn">4</span><span class="h">Answer that cites the chunk</span></div>
       <div class="src">src/agent_workshop/bank.py:119</div>
     </div>
   </div>
 </section>
 
-<section class="slide" data-label="The newest document wins" data-part="5 · What is RAG?" data-speaker-notes="Search returns several passages and they can disagree. The policy folder has Card Terms v3 with 60 days, v4 with 120 days, and a forum post that says 30. Example 4.1's instructions say which source wins: the newest official terms. In the recorded run on gpt-4.1, the agent looked up the charges, searched the policies, cited v4, and worked out the deadline: March 3, 2027. gpt-4.1-mini also cited v4 but never looked up the charges, so it gave no date.">
+<section class="slide" data-label="The newest document wins" data-part="5 · What is RAG?" data-speaker-notes="Search returns several chunks and they can disagree. The policy folder has Card Terms v3 with 60 days, v4 with 120 days, and a forum post that says 30. Example 4.1's instructions say which source wins: the newest official terms. In the recorded run on gpt-4.1, the agent looked up the charges, searched the policies, cited v4, and worked out the deadline: March 3, 2027. gpt-4.1-mini also cited v4 but never looked up the charges, so it gave no date.">
   <div class="cs c45">
     <div class="txt">
-      <p class="back">Search returns several passages. They can disagree.</p>
+      <p class="back">Search returns several chunks. They can disagree.</p>
       <h2>The newest document wins</h2>
       <ul class="pts">
         <li>Three sources give a dispute deadline, and each says something different.</li>
@@ -926,7 +926,7 @@ T-5012  Casa Alfama Hotel  -451.20
 <section class="slide" data-label="Better retrieval, fewer misses" data-part="5 · What is RAG?" data-speaker-notes="When retrieval misses, the answer is wrong. Anthropic measured how often the right chunk was missing from the top 20 results. All three numbers are against plain embeddings. Contextual embeddings, where each chunk gets a sentence about its document before it is embedded, cut misses by 35 percent. Adding contextual BM25, a keyword ranking formula, cut them by 49 percent. Adding reranking, where a second model rescores the top results, cut them by 67 percent. Trade-off: each step adds work at indexing or query time.">
   <div class="cs c50">
     <div class="txt">
-      <p class="back">A missed passage means a wrong answer.</p>
+      <p class="back">A missed chunk means a wrong answer.</p>
       <h2>Better retrieval, fewer misses</h2>
       <ul class="pts">
         <li><b>Contextual embeddings</b>: each chunk gets a sentence about its document before it is embedded.</li>
@@ -1026,13 +1026,13 @@ T-5012  Casa Alfama Hotel  -451.20
   </div>
 </section>
 
-<section class="slide" data-label="Handoffs are tools too" data-part="7 · What is multi-agent?" data-speaker-notes="First pattern: handoffs. A front desk agent reads the message and hands the whole conversation to a specialist. The SDK turns each handoff into a tool named transfer_to_ plus the agent's name, so choosing a specialist is the same decision as choosing a tool. The front desk decides from each specialist's handoff_description. In example 5.1's recorded run, the Lisbon hotel question went to Disputes, which opened dispute D-7001 for the extra copy only, and the unrecognised Gearloft charges went to Fraud, which froze the card. Limit: if a description is vague, routing gets less reliable.">
+<section class="slide" data-label="Handoffs are tools too" data-part="7 · What is multi-agent?" data-speaker-notes="First pattern: handoffs. This is the routing pattern. A triage agent, named Front desk in the code, reads the message and hands the whole conversation to a specialist. The SDK turns each handoff into a tool named transfer_to_ plus the agent's name, so choosing a specialist is the same decision as choosing a tool. The front desk decides from each specialist's handoff_description. In example 5.1's recorded run, the Lisbon hotel question went to Disputes, which opened dispute D-7001 for the extra copy only, and the unrecognised Gearloft charges went to Fraud, which froze the card. Limit: if a description is vague, routing gets less reliable.">
   <div class="cs c45">
     <div class="txt">
       <p class="back">Split the agent by job.</p>
       <h2>Handoffs are tools too</h2>
       <ul class="pts">
-        <li>A front desk agent passes the conversation to a specialist.</li>
+        <li>Routing: a triage agent (named Front desk in 5.1) passes the conversation to a specialist.</li>
         <li>The SDK makes each <b>handoff</b> a tool named transfer_to_&lt;agent&gt;.</li>
         <li>The front desk chooses from each specialist’s <b>handoff_description</b>.</li>
         <li>Each specialist gets a short prompt and only its own tools.</li>
@@ -1061,7 +1061,7 @@ T-5012  Casa Alfama Hotel  -451.20
       <p class="back">Handoffs pass work along. Fan-out runs it side by side.</p>
       <h2>Fan-out is plain async code</h2>
       <ul class="pts">
-        <li>The Editor calls one tool, draft_sections.</li>
+        <li>Orchestrator-workers: the Editor (orchestrator) calls one tool, draft_sections.</li>
         <li>It starts one Writer run per section with <b>asyncio.gather</b>, so they run at the same time.</li>
         <li>That is your Python. The SDK has no fan-out feature.</li>
         <li>Trade-off: more model calls, and writers can contradict each other.</li>
@@ -1163,7 +1163,7 @@ T-5012  Casa Alfama Hotel  -451.20
       <h2>Repeated questions become code</h2>
       <ul class="pts">
         <li><b>POST /ask</b> answers with the agent and logs its tool calls.</li>
-        <li>After four questions with the same tools, a Hardener agent writes a function.</li>
+        <li>After four questions with the same tools, a code-generation agent (the Hardener) writes a function.</li>
         <li>A review tests it on a question it never saw. A pass earns a route.</li>
         <li>That route answers in milliseconds with no model call.</li>
       </ul>
@@ -1226,12 +1226,12 @@ T-5012  Casa Alfama Hotel  -451.20
   <div class="cs c45">
     <div class="txt">
       <p class="back">Part 7’s Fraud agent, started by an event.</p>
-      <h2>A person approves risky steps</h2>
+      <h2>Human-in-the-loop for risky actions</h2>
       <ul class="pts">
         <li>A card event starts the run. No user message.</li>
         <li>freeze_card is marked <b>needs_approval</b>, so the run pauses before calling it.</li>
         <li>The run state is saved. A person approves or rejects, then it resumes.</li>
-        <li>Trade-off: a person in the loop is slower, so use it only on actions that change something.</li>
+        <li>Trade-off: human-in-the-loop is slower, so use it only on actions that change something.</li>
       </ul>
       <div class="ex"><b>Example h1</b> · uv run workshop run h1</div>
     </div>
