@@ -1,0 +1,1459 @@
+<title>Thinking in Agents</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Ubuntu+Mono:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* Layout: a 1920x1080 stage scaled to the window, one slide at a time; below 760px wide the slides
+   stack as a scrolling page with relative type. Every size inside a slide is in em off the slide's
+   font-size, so the same markup works at both scales. Look carried over from the original deck:
+   warm paper, near-black openers, one rust accent, Ubuntu with Ubuntu Mono, Instrument Serif italic once. */
+:root {
+  --paper: #FAF7EF; --card: #FFFFFF; --chip: #F2EDE0; --line: #D8CFBE;
+  --ink: #221F1A; --ink-2: #3A352D; --muted: #756F65;
+  --accent: #C4502A; --accent-ink: #8E3818; --accent-soft: #F4DDD0;
+  --night: #14110D; --night-ink: #FAF7EF; --night-2: rgba(250,247,239,.74); --night-line: rgba(250,247,239,.16);
+  --code-bg: #14110D; --code-fg: #EDE6D6; --code-dim: #948D80; --code-line: rgba(250,247,239,.10);
+  --violet: #A493EC; --teal: #6FBCAE; --rust-lt: #E8825C; --ok: #2F7D6E; --bad: #B23A1E;
+  --shadow: 0 12px 34px -14px rgba(34,31,26,.22);
+  --f-sans: 'Ubuntu', 'Segoe UI', system-ui, sans-serif;
+  --f-mono: 'Ubuntu Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --f-serif: 'Instrument Serif', Georgia, serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #1A1712; --card: #24201A; --chip: #2E2922; --line: #3D372D;
+  --ink: #F3EEE3; --ink-2: #D3CBBC; --muted: #A29B8C;
+  --accent: #E06C43; --accent-ink: #EE916C; --accent-soft: #3B2519;
+  --night: #0D0B08; --night-ink: #F6F1E6; --night-2: rgba(246,241,230,.74); --night-line: rgba(246,241,230,.14);
+  --code-bg: #0F0D0A; --code-fg: #EDE6D6; --code-dim: #958E81; --code-line: rgba(250,247,239,.09);
+  --ok: #6FBCAE; --bad: #F08A68; --shadow: 0 12px 34px -14px rgba(0,0,0,.6); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #1A1712; --card: #24201A; --chip: #2E2922; --line: #3D372D;
+  --ink: #F3EEE3; --ink-2: #D3CBBC; --muted: #A29B8C;
+  --accent: #E06C43; --accent-ink: #EE916C; --accent-soft: #3B2519;
+  --night: #0D0B08; --night-ink: #F6F1E6; --night-2: rgba(246,241,230,.74); --night-line: rgba(246,241,230,.14);
+  --code-bg: #0F0D0A; --code-fg: #EDE6D6; --code-dim: #958E81; --code-line: rgba(250,247,239,.09);
+  --ok: #6FBCAE; --bad: #F08A68; --shadow: 0 12px 34px -14px rgba(0,0,0,.6); color-scheme: dark; }
+
+html, body { margin: 0; background: var(--night); color: var(--ink); font-family: var(--f-sans); }
+* { box-sizing: border-box; }
+
+/* ---------- stage mode ---------- */
+#viewport { position: fixed; inset: 0; overflow: hidden; background: var(--night); }
+#stage { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; display: none; overflow: hidden;
+  font-size: 20px; background: var(--paper); color: var(--ink); line-height: 1.4; }
+.slide.active { display: flex; }
+
+/* ---------- shared slide parts ---------- */
+.slide.dark { background: var(--night); color: var(--night-ink); }
+.pad { padding: 4.2em 6em 5.4em; width: 100%; }
+.split { display: flex; gap: 4.2em; align-items: center; }
+.split > .left { width: 40%; flex: none; display: flex; flex-direction: column; min-width: 0; }
+.split > .left.narrow { width: 34%; }
+.split > .right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .8em; }
+.stack { display: flex; flex-direction: column; justify-content: center; }
+.eyebrow { font-family: var(--f-mono); font-size: 1.1em; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--accent-ink); margin: 0 0 .9em; }
+.dark .eyebrow { color: var(--rust-lt); }
+h1, h2 { font-weight: 500; letter-spacing: -.03em; line-height: 1.02; margin: 0 0 .45em; text-wrap: balance; }
+h2 { font-size: 2.9em; }
+.lead { font-size: 1.35em; line-height: 1.5; color: var(--ink-2); margin: 0 0 .9em; max-width: 36ch; }
+.stack .lead { max-width: 64ch; }
+.lead strong, .body strong { color: var(--ink); font-weight: 500; }
+.body { font-size: 1.15em; line-height: 1.5; color: var(--ink-2); margin: 0 0 .8em; }
+.callout { font-size: 1.15em; line-height: 1.5; color: var(--ink); border-left: 3px solid var(--accent);
+  padding-left: .9em; margin: 0 0 1.1em; max-width: 38ch; }
+.terms { border-top: 1px solid var(--line); padding-top: .8em; display: flex; flex-direction: column; gap: .45em; max-width: 40ch; }
+.terms > span { font-family: var(--f-mono); font-size: .7em; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.terms > div { font-size: .92em; line-height: 1.45; color: var(--ink-2); }
+code.t, .chip { font-family: var(--f-mono); font-size: .88em; background: var(--chip); border: 1px solid var(--line);
+  border-radius: .25em; padding: .05em .4em; color: var(--ink); white-space: nowrap; }
+.dark code.t { background: rgba(250,247,239,.08); border-color: var(--night-line); color: var(--night-ink); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: .7em; padding: 1em 1.2em; }
+.card .k { font-family: var(--f-mono); font-size: .75em; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.card .v { font-size: 1.1em; font-weight: 500; color: var(--ink); margin-top: .2em; }
+.card .d { font-size: .9em; color: var(--ink-2); line-height: 1.4; margin-top: .25em; }
+.note { font-family: var(--f-mono); font-size: .78em; color: var(--muted); line-height: 1.45; }
+.arrow { color: var(--line); display: flex; align-items: center; justify-content: center; flex: none; }
+.arrow svg { width: 1.3em; height: 1.3em; }
+.flow-row { display: flex; align-items: stretch; gap: .6em; }
+.flow-row > .card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .35em; }
+.num { font-family: var(--f-mono); color: var(--accent); font-size: .95em; }
+.hot { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent-soft) 55%, var(--card)); }
+.inv { background: var(--night); border-color: var(--night); color: var(--night-ink); }
+.inv .v, .inv .d { color: var(--night-ink); }
+.inv .d { color: var(--night-2); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1em 1.6em; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9em; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9em; }
+.grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: .8em; }
+
+/* code and recorded output */
+.panel { background: var(--code-bg); border-radius: .75em; overflow: hidden; min-width: 0; }
+.panel-h { display: flex; justify-content: space-between; gap: 1em; padding: .6em 1.1em; border-bottom: 1px solid var(--code-line);
+  font-family: var(--f-mono); font-size: .72em; letter-spacing: .06em; color: var(--code-dim); }
+.panel-h b { color: var(--rust-lt); font-weight: 400; letter-spacing: .04em; }
+.panel pre { margin: 0; padding: .9em 1.1em 1em; font-family: var(--f-mono); font-size: .8em; line-height: 1.42;
+  color: var(--code-fg); overflow-x: auto; tab-size: 4; }
+.panel pre.wrap { white-space: pre-wrap; word-break: break-word; }
+.panel .c { color: var(--code-dim); font-style: italic; }
+.panel .s { color: #D9B58C; }
+.panel .kw { color: var(--rust-lt); }
+.panel .g { color: var(--rust-lt); }
+.panel .st { color: var(--violet); }
+.panel .ob { color: var(--code-dim); }
+.panel .an { color: var(--teal); }
+.panel .er { color: #F08A68; }
+.panel .hl { background: rgba(224,108,67,.22); border-radius: .2em; padding: 0 .15em; }
+
+table.t { border-collapse: collapse; width: 100%; font-size: .95em; }
+table.t th { font-family: var(--f-mono); font-size: .72em; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  font-weight: 400; text-align: left; padding: .4em .7em .5em; border-bottom: 1px solid var(--line); }
+table.t td { padding: .55em .7em; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); line-height: 1.35; }
+table.t td:first-child { color: var(--ink); font-weight: 500; }
+table.t td.m { font-family: var(--f-mono); font-size: .9em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+.dot { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--accent); }
+.dot.o { background: transparent; border: 1.5px solid var(--line); }
+
+/* footer */
+.foot { position: absolute; left: 2.4em; right: 2.4em; bottom: 1.4em; display: flex; justify-content: space-between; gap: 2em;
+  font-family: var(--f-mono); font-size: .8em; letter-spacing: .02em; color: var(--muted); pointer-events: none; }
+.dark .foot { color: var(--night-2); }
+
+/* title slide */
+.title-l { width: 54%; background: var(--night); color: var(--night-ink); padding: 4.5em 4em; display: flex; flex-direction: column; }
+.title-r { flex: 1; min-width: 0; background: var(--paper); padding: 4.5em 3.5em; display: flex; flex-direction: column; justify-content: center; gap: .7em; }
+.title-l h1 { font-size: 4.3em; line-height: .98; letter-spacing: -.035em; margin: 0; }
+.title-l h1 em { font-family: var(--f-serif); font-weight: 400; font-style: italic; color: var(--accent); letter-spacing: -.01em; }
+.title-l .sub { font-size: 1.45em; line-height: 1.5; color: var(--night-2); margin: 1.4em 0 0; max-width: 32ch; }
+.strip { display: flex; flex-wrap: wrap; gap: .6em 1.4em; border-top: 1px solid var(--night-line); padding-top: 1.3em;
+  font-family: var(--f-mono); font-size: 1em; letter-spacing: .05em; color: var(--night-2); }
+.stopline { display: flex; align-items: baseline; gap: 1em; background: var(--card); border: 1px solid var(--line); border-radius: .7em; padding: .75em 1.1em; }
+.stopline .n { font-family: var(--f-mono); color: var(--accent); font-size: 1.05em; width: 1.6em; flex: none; }
+.stopline .w { font-size: 1.12em; font-weight: 500; }
+.stopline .d { font-size: .88em; color: var(--muted); margin-left: auto; text-align: right; }
+
+/* stop opener */
+.opener { padding: 4.6em 6em 5.4em; display: flex; flex-direction: column; justify-content: center; width: 100%; position: relative; }
+.opener .big { font-family: var(--f-mono); font-size: 10em; line-height: .8; letter-spacing: -.04em; color: var(--accent); }
+.opener h2 { font-size: 4em; margin: .45em 0 .35em; max-width: 22ch; color: var(--night-ink); }
+.opener .cmds { display: flex; flex-wrap: wrap; gap: .6em; margin: .6em 0 1.2em; }
+.opener .cmds code { font-family: var(--f-mono); font-size: 1.15em; background: rgba(250,247,239,.07); border: 1px solid var(--night-line);
+  border-radius: .4em; padding: .35em .7em; color: var(--night-ink); }
+.opener .cmds code::before { content: "$ "; color: var(--rust-lt); }
+.opener .cue { font-size: 1.35em; color: var(--night-2); max-width: 60ch; line-height: 1.5; margin: 0 0 1em; }
+.opener .cue b { color: var(--night-ink); font-weight: 500; }
+.opener .blocks { display: flex; flex-wrap: wrap; gap: .5em; }
+.opener .blocks span { font-family: var(--f-mono); font-size: .95em; letter-spacing: .04em; color: var(--rust-lt);
+  border: 1px solid rgba(224,108,67,.4); border-radius: 999px; padding: .2em .8em; }
+
+/* cycle diagram */
+.cycle { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto auto; gap: .7em; align-items: center; }
+.cycle .card { text-align: center; }
+.cycle .ret { grid-column: 1 / 4; text-align: center; }
+
+/* ---------- chrome ---------- */
+#chrome { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 20;
+  display: flex; align-items: center; gap: 4px; background: rgba(20,17,13,.78); border: 1px solid rgba(250,247,239,.14);
+  border-radius: 999px; padding: 4px; font-family: var(--f-mono); color: #EDE6D6; font-size: 13px; opacity: .35; transition: opacity .2s; }
+#chrome:hover, #chrome:focus-within { opacity: 1; }
+#chrome button { font: inherit; color: inherit; background: transparent; border: 0; border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+#chrome button:hover { background: rgba(250,247,239,.12); }
+#chrome button:focus-visible { outline: 2px solid var(--rust-lt); outline-offset: 1px; }
+#chrome button[aria-pressed="true"] { background: rgba(224,108,67,.35); }
+#count { padding: 0 6px; min-width: 5.5em; text-align: center; font-variant-numeric: tabular-nums; }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; height: 34vh; z-index: 15; background: #1D1A15; color: #EDE6D6;
+  border-top: 1px solid rgba(250,247,239,.16); padding: 18px max(24px, env(safe-area-inset-right, 0px)) calc(60px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+  overflow-y: auto; font-size: 17px; line-height: 1.55; }
+#notes h3 { margin: 0 0 8px; font-family: var(--f-mono); font-weight: 400; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #E8825C; }
+#notes p { margin: 0; max-width: 95ch; }
+.notes-inline { display: none; }
+
+/* ---------- flow mode: phones and narrow windows ---------- */
+html.flow body { background: var(--paper); }
+html.flow #viewport { position: static; overflow: visible; background: var(--paper); }
+html.flow #stage { position: static; width: auto; height: auto; transform: none !important;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 72px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
+html.flow .slide { position: relative; display: flex !important; width: auto; height: auto; min-height: 0; font-size: 12.5px;
+  border-radius: 12px; border: 1px solid var(--line); flex-direction: column; }
+html.flow .pad, html.flow .opener { padding: 2em 1.4em 3.2em; }
+html.flow .split { flex-direction: column; align-items: stretch; gap: 1.6em; }
+html.flow .split > .left { width: auto; }
+html.flow h2 { font-size: 2.2em; }
+html.flow .opener h2 { font-size: 2.4em; }
+html.flow .opener .big { font-size: 5em; }
+html.flow .title-l, html.flow .title-r { width: auto; padding: 2.4em 1.4em; }
+html.flow .title-l h1 { font-size: 2.8em; }
+html.flow .grid2, html.flow .grid3, html.flow .grid4, html.flow .grid5 { grid-template-columns: 1fr; }
+html.flow .flow-row { flex-direction: column; }
+html.flow .flow-row > .arrow { transform: rotate(90deg); }
+html.flow .lead, html.flow .callout { max-width: none; }
+html.flow .foot { position: static; padding: 0 1.4em 1.2em; }
+html.flow .pad, html.flow .opener { padding-bottom: 1.6em; }
+html.flow #notes { display: none; }
+html.flow.show-notes .notes-inline { display: block; margin: 0 1.4em 3.2em; padding: 1em 1.1em; border-radius: 8px;
+  background: var(--chip); color: var(--ink-2); font-size: 1.05em; line-height: 1.55; }
+html.flow.show-notes .notes-inline::before { content: "Speaker notes"; display: block; font-family: var(--f-mono); font-size: .75em;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: .4em; }
+html.flow #prev, html.flow #next, html.flow #count { display: none; }
+html.flow .cycle { grid-template-columns: 1fr; }
+
+@media (prefers-reduced-motion: no-preference) { .slide.active .enter { animation: rise .35s ease-out both; } }
+@keyframes rise { from { transform: translateY(8px); opacity: .6; } to { transform: none; opacity: 1; } }
+
+/* ---------- print: one slide per page ---------- */
+@page { size: 1920px 1080px; margin: 0; }
+@media print {
+  html, body { background: var(--paper); }
+  #viewport { position: static; overflow: visible; }
+  #stage { position: static; transform: none !important; width: 1920px; height: auto; padding: 0 !important; display: block !important; }
+  .slide, html.flow .slide { position: relative !important; display: flex !important; width: 1920px !important; height: 1080px !important;
+    font-size: 20px !important; border: 0 !important; border-radius: 0 !important; break-after: page; page-break-after: always; flex-direction: row; }
+  #chrome, #notes, .notes-inline { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+
+<div id="viewport"><div id="stage">
+
+<!-- ============ 1 TITLE ============ -->
+<section class="slide" data-label="Title" data-stop="" data-speaker-notes="Welcome. In the next 90 minutes you will watch one agent grow, from a single model call to a team of agents and an API. Everything runs on Harbor Bank, a bank that does not exist: every customer, account and policy is made up, so you can break things freely. The format repeats six times: a what-if question, a live demo, then you open the folder and name the building blocks that made it work. Point at the six stops on the right. The code is in the repo, and you can follow along with uv run workshop list.">
+  <div class="title-l">
+    <p class="eyebrow">Developer workshop · 90 minutes</p>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+      <h1>Thinking in agents: <em>beyond</em> the chat window</h1>
+      <p class="sub">Six questions about one fictional bank. Each one runs live, then opens into the code that made it work.</p>
+    </div>
+    <div class="strip"><span>OPENAI AGENTS SDK</span><span>AZURE OPENAI OR OPENAI</span><span>PYTHON</span></div>
+  </div>
+  <div class="title-r">
+    <p class="eyebrow" style="margin-bottom:.4em;">Harbor Bank, six stops</p>
+    <div class="stopline"><span class="n">1</span><span class="w">Ask</span><span class="d">model call to agent loop</span></div>
+    <div class="stopline"><span class="n">2</span><span class="w">Documents</span><span class="d">an agent edits beside you</span></div>
+    <div class="stopline"><span class="n">3</span><span class="w">MCP Apps</span><span class="d">tools with their own screens</span></div>
+    <div class="stopline"><span class="n">4</span><span class="w">Knows you</span><span class="d">policy, memory, skills</span></div>
+    <div class="stopline"><span class="n">5</span><span class="w">A team</span><span class="d">handoffs, writers, A2A</span></div>
+    <div class="stopline"><span class="n">6</span><span class="w">Agent API</span><span class="d">questions become code</span></div>
+  </div>
+</section>
+
+<!-- ============ 2 RUN OF SHOW ============ -->
+<section class="slide" data-label="Run of show" data-stop="Plan" data-speaker-notes="This is the plan for the 90 minutes. Each stop is a what-if question about the bank. You see the demo first and the technology second, so nobody has to learn a term before they have seen what it does. Each example starts from an earlier example's agent and adds one thing. The command uv run workshop explain followed by a stop id prints exactly what was added, read from the agent object itself. Homework is two more examples to run after the session.">
+  <div class="pad stack">
+    <p class="eyebrow">Run of show</p>
+    <h2>One agent, grown in six stops</h2>
+    <p class="lead">Each stop asks a what-if question, runs the demo, then names the building blocks. Each example clones an earlier agent and adds one thing.</p>
+    <div class="tablewrap"><table class="t">
+      <thead><tr><th>Time</th><th>Stop</th><th>What if…</th><th>Demo</th></tr></thead>
+      <tbody>
+        <tr><td class="m">0-15</td><td>1. Ask</td><td>…a customer could ask about their money?</td><td>Terminal: a bare call, one tool call, the loop, the SDK</td></tr>
+        <tr><td class="m">15-30</td><td>2. Documents</td><td>…it wrote the document with you?</td><td>Browser studio writes and edits the November report</td></tr>
+        <tr><td class="m">30-45</td><td>3. MCP Apps</td><td>…the bank's tools appeared in your assistant, with their own screens?</td><td>A spending card with a Dispute button, in a host page</td></tr>
+        <tr><td class="m">45-55</td><td>4. Knows you</td><td>…it knew today's policy and remembered you?</td><td>Cited deadline, a remembered goal, a saved skill</td></tr>
+        <tr><td class="m">55-75</td><td>5. A team</td><td>…a team of agents handled it?</td><td>Handoffs, parallel writers with a checker, A2A</td></tr>
+        <tr><td class="m">75-88</td><td>6. Agent API</td><td>…the agent was the API?</td><td>A repeated question becomes a reviewed route</td></tr>
+        <tr><td class="m">88-90</td><td>Close</td><td>Homework and the repo</td><td>Fraud alert with approval; guardrails</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ============ 3 THE LOOPS ============ -->
+<section class="slide" data-label="The loops" data-stop="Plan" data-speaker-notes="One idea to carry through the whole session: an agent is several loops nested around each other. The one on the left is the agent loop: the model decides, a tool runs, the model reads the result, and it repeats until it answers in words. Around it sit the others. The conversation loop turns once per message from a person. The check loop produces a draft, checks it in code and fixes it. The event loop starts a run with nobody typing. The learning loop changes what the system does next time. Each loop gets named when you first see it, and the last slide maps every stop back onto this table.">
+  <div class="pad split">
+    <div class="left narrow">
+      <p class="eyebrow">The idea under every stop</p>
+      <h2>An agent is loops inside loops</h2>
+      <div class="cycle enter">
+        <div class="card inv"><div class="v">Goal</div><div class="d">a message or an event</div></div>
+        <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        <div class="card"><div class="v">Model decides</div><div class="d">answer, or call a tool</div></div>
+        <div class="card"><div class="v">Model reads the result</div><div class="d">it lands in the context</div></div>
+        <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div>
+        <div class="card hot"><div class="v">Tool runs</div><div class="d">in your code</div></div>
+        <div class="ret note">repeat until it answers in words, or a step limit stops it</div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="tablewrap"><table class="t">
+        <thead><tr><th>Loop</th><th>Turns once per</th><th>Who closes it</th><th>First seen</th></tr></thead>
+        <tbody>
+          <tr><td>Agent</td><td>Model call: decide, call a tool, read the result</td><td>The model, when it answers; a step limit as a backstop</td><td class="m">1.3, 1.5</td></tr>
+          <tr><td>Conversation</td><td>Message from a person</td><td>The person</td><td class="m">1.3, stop 2</td></tr>
+          <tr><td>Check</td><td>Draft: produce, check in code, fix</td><td>A check that passes</td><td class="m">5.2, h2</td></tr>
+          <tr><td>Event</td><td>A charge, a schedule or a webhook starts a run</td><td>The system, with a person approving risky steps</td><td class="m">h1</td></tr>
+          <tr><td>Learning</td><td>A correction or a repeated question</td><td>A person reviewing what was learned</td><td class="m">4.3, stop 6</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4 HOW A CHAT WORKS ============ -->
+<section class="slide" data-label="How a chat works" data-stop="Setup" data-speaker-notes="Before stop 1, a few minutes on what you already use every day. A chat assistant is a model that predicts the next token, a piece of a word, over and over until the reply is done. One run of that is called inference. The reply on the right is the real answer from example 1.1 to the question: what did I spend on travel last month. The chips show roughly how it is cut into tokens; the exact cut depends on the model's tokenizer. Hold on to the mental model: it produces likely text. That explains both why it is so fluent and why it can be wrong with full confidence.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Setup · The conversation</p>
+      <h2>How a chat works</h2>
+      <p class="lead">Messages go into the <strong>model</strong>. It predicts the reply one <strong>token</strong> at a time and appends each one before predicting the next.</p>
+      <p class="callout">At heart it is a very good next-token predictor. It produces likely text, and likely text is usually right.</p>
+      <div class="terms"><span>Terms</span>
+        <div><code class="t">token</code> a piece of text, about three quarters of a word</div>
+        <div><code class="t">inference</code> one run of the model to produce a reply</div>
+      </div>
+    </div>
+    <div class="right enter">
+      <div class="card" style="box-shadow:var(--shadow);padding:0;overflow:hidden;">
+        <div style="display:flex;justify-content:space-between;padding:.8em 1.2em;border-bottom:1px solid var(--line);">
+          <span style="font-weight:500;">Harbor Bank assistant</span><span class="note">example 1.1</span></div>
+        <div style="padding:1.1em 1.2em;display:flex;flex-direction:column;gap:.7em;">
+          <div style="align-self:flex-end;background:var(--accent);color:#fff;border-radius:1em 1em .25em 1em;padding:.6em .95em;font-size:1.05em;">What did I spend on travel last month?</div>
+          <div style="align-self:flex-start;background:var(--chip);border-radius:1em 1em 1em .25em;padding:.6em .95em;font-size:1.05em;max-width:88%;">I don’t have access to your private account information or transaction history.</div>
+        </div>
+        <div style="border-top:1px solid var(--line);padding:1em 1.2em;">
+          <div class="note" style="margin-bottom:.6em;">ONE TOKEN AT A TIME, LEFT TO RIGHT</div>
+          <div style="display:flex;flex-wrap:wrap;gap:.35em;">
+            <span class="chip">I</span><span class="chip">␣don</span><span class="chip">’t</span><span class="chip">␣have</span><span class="chip">␣access</span><span class="chip">␣to</span><span class="chip">␣your</span><span class="chip">␣private</span><span class="chip">␣account</span><span class="chip" style="border-color:var(--accent);">␣information</span><span class="chip" style="opacity:.45;">…</span>
+          </div>
+          <div class="note" style="margin-top:.6em;">Token boundaries are approximate; each model has its own tokenizer.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 STARTS BLANK ============ -->
+<section class="slide" data-label="Starts blank" data-stop="Setup" data-speaker-notes="The surprise for most people: the model keeps nothing between calls. It is stateless. A chat feels continuous because the program resends the whole conversation every time, as a list of messages, each tagged with a role. System is the instructions, user is the customer, assistant is the model's own earlier replies, and tool is a result your program hands back. This list on the right is the real one from example 1.2, line 40 and line 56. Everything the model knows in the moment is whatever is in this list. That list is the context.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Setup · The conversation</p>
+      <h2>The model starts every reply blank</h2>
+      <p class="lead">The model is <strong>stateless</strong>. Your program resends the whole conversation on every call, each message tagged with a <strong>role</strong>.</p>
+      <p class="callout">That resent list is the <strong>context</strong>.</p>
+      <div class="terms"><span>Terms</span>
+        <div><code class="t">stateless</code> keeps nothing between calls</div>
+        <div><code class="t">role</code> system, user, assistant or tool on each message</div>
+      </div>
+    </div>
+    <div class="right enter">
+      <div class="panel">
+        <div class="panel-h"><span>messages[] sent on the second call</span><b>examples/1_ask/2_one_tool_call/main.py:40, :56</b></div>
+        <pre class="wrap"><span class="st">system   </span> You are the Harbor Bank assistant. Today is 2026-12-16.
+          Answer from the customer's real data.
+<span class="g">user     </span> What did I spend on travel last month?
+<span class="an">assistant</span> (asks for a tool) get_transactions({'since': '2026-11-01',
+          'until': '2026-11-30', 'category': 'travel'})
+<span class="ob">tool     </span> T-5012  2026-11-03  Casa Alfama Hotel, Lisbon  -451.20 USD
+          T-5013  2026-11-03  Casa Alfama Hotel, Lisbon  -451.20 USD
+          T-5018  2026-11-07  SkyBridge Airlines          -95.00 USD</pre>
+      </div>
+      <div class="note">System prompt text from main.py:15 with the bank name and date filled in; rows from the recorded run of 1.2.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6 CONTEXT WINDOW ============ -->
+<section class="slide" data-label="Context window" data-stop="Setup" data-speaker-notes="Make the context concrete. For one reply, the model's whole world is this window: the instructions, the earlier turns, the tool results and the latest message. If something is not in the window, the model does not know it. It cannot look at your core banking system or remember last week unless your code puts that into the window. The window grows every turn, because 1.3 appends every message and every tool result to the same list. It also has a fixed limit, and every token in it is paid for and read on every call. So memory, knowledge and tools, the rest of today, are all ways of putting the right things into this window at the right time.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Setup · The conversation</p>
+      <h2>Context is everything it can see</h2>
+      <p class="lead">For one reply, the model sees only this window. It grows every turn, and it has a fixed size measured in tokens.</p>
+      <p class="callout">If it is not in the window, the model <strong>does not know it</strong>.</p>
+      <div class="terms"><span>Terms</span>
+        <div><code class="t">context window</code> the most tokens the model can read in one call</div>
+        <div><code class="t">token budget</code> what you spend on every call: a fuller window costs more and runs slower</div>
+      </div>
+    </div>
+    <div class="right enter">
+      <div style="border:2px solid var(--night);border-radius:.8em;overflow:hidden;">
+        <div style="background:var(--night);color:var(--night-ink);padding:.7em 1.2em;display:flex;justify-content:space-between;">
+          <span style="font-family:var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--rust-lt);">Context window</span>
+          <span class="note" style="color:var(--night-2);">fixed size, set by the model</span></div>
+        <div style="background:var(--card);padding:1.2em;display:flex;flex-direction:column;gap:.7em;">
+          <div class="card" style="background:var(--chip);border-left:4px solid var(--violet);"><div class="k">System prompt</div><div class="d">You are the Harbor Bank assistant… never from memory.</div></div>
+          <div class="card" style="background:var(--chip);border-left:4px solid var(--teal);"><div class="k">Earlier turns</div><div class="d">every question and answer so far, resent each call</div></div>
+          <div class="card" style="background:var(--chip);border-left:4px solid var(--muted);"><div class="k">Tool results</div><div class="d">transaction rows, policy passages, saved facts</div></div>
+          <div class="card hot" style="border-left:4px solid var(--accent);"><div class="k">Latest message</div><div class="d">Compare my travel spending in November with October.</div></div>
+          <div class="note">Appended on every turn in 1.3: examples/1_ask/3_agent_loop/main.py:53, :64, :74</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7 THE PROMPT ============ -->
+<section class="slide" data-label="The prompt" data-stop="Setup" data-speaker-notes="The system prompt is the agent's job description: written once, sent on every call. This is the real prompt of 4.1's agent: 1.5's instructions plus one rule about policies. Read it in four parts: the role, the context it needs such as today's date, the rules, and the format of the answer. When an agent misbehaves, the fix is usually one of these four. Three moves on the right are the ones that keep paying off. The third one is a real lesson from the repo: in 4.3 a soft 'check your skills' was skipped by smaller models, so the prompt names the exact first tool call. You will see that in stop 4.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Setup · The prompt</p>
+      <h2>The prompt is a job description</h2>
+      <p class="lead">The <strong>system prompt</strong> is written once and sent on every call. It says who the agent is, what it knows, the rules and the shape of the answer.</p>
+      <div class="grid2" style="gap:.6em;">
+        <div class="card"><div class="k">Be specific</div><div class="d">Name the tool, the unit and the date range.</div></div>
+        <div class="card"><div class="k">Show an example</div><div class="d">One good answer sets the pattern (few-shot).</div></div>
+        <div class="card" style="grid-column:1/3;"><div class="k">Name the exact first call</div><div class="d">Smaller models skip a soft “check your skills”; naming <code class="t">read_skill</code> makes it stick. <span class="note">4_knows_you/3_learns_procedures/main.py:61</span></div></div>
+      </div>
+    </div>
+    <div class="right enter">
+      <div class="panel">
+        <div class="panel-h"><span>4.1's instructions, as sent</span><b>1_ask/5_agent_sdk/main.py:21 + 4_knows_you/1_todays_policy/main.py:23</b></div>
+        <pre class="wrap"><span class="st">[role]   </span> You are the Harbor Bank assistant, talking to a signed-in customer.
+<span class="ob">[context]</span> Today is 2026-12-16.
+<span class="g">[rules]  </span> Answer from their real data using your tools, never from memory.
+<span class="an">[format] </span> Show totals in USD.
+<span class="g">[rules]  </span> For questions about rules, fees or deadlines, search the policies
+<span class="an">[format] </span> and cite each claim as [title, date].
+<span class="g">[rules]  </span> When documents disagree, follow the newest current document from
+          the bank, say which ones conflict, and treat forum posts as unverified.</pre>
+      </div>
+      <div class="note">Labels added for the slide. The prompt itself is two plain strings joined together.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8 WHAT GOES INTO CONTEXT ============ -->
+<section class="slide" data-label="What goes into context" data-stop="Setup" data-speaker-notes="This is the slide to keep in your head for the rest of the day. On every call, five kinds of thing can go into the window. The prompt says who it is. The conversation is what has been said. Memory is what it knows about this customer from before. Knowledge is the bank's documents, looked up for this question. Tool results are live data and the outcome of actions. Each stop today adds or changes one of these, and the bottom row says where you will see it.">
+  <div class="pad stack">
+    <p class="eyebrow">Setup · Putting it together</p>
+    <h2>What goes into the window, every call</h2>
+    <p class="lead">Five sources fill the context. Each stop adds or changes one of them.</p>
+    <div class="grid5 enter">
+      <div class="card"><div class="k">Prompt</div><div class="v">who it is</div><div class="d">role, rules, format</div><div class="note" style="margin-top:.8em;">1.5, every clone after it</div></div>
+      <div class="card"><div class="k">Conversation</div><div class="v">what was said</div><div class="d">the messages list</div><div class="note" style="margin-top:.8em;">1.3 chat, stop 2 studio</div></div>
+      <div class="card"><div class="k">Memory</div><div class="v">who you are</div><div class="d">saved facts and goals</div><div class="note" style="margin-top:.8em;">1.4, 4.2</div></div>
+      <div class="card"><div class="k">Knowledge</div><div class="v">what is true today</div><div class="d">policy passages with dates</div><div class="note" style="margin-top:.8em;">1.4, 4.1</div></div>
+      <div class="card hot"><div class="k">Tool results</div><div class="v">live data and actions</div><div class="d">transactions, disputes, other agents</div><div class="note" style="margin-top:.8em;">1.2 onward</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9 STOP 1 OPENER ============ -->
+<section class="slide dark" data-label="Stop 1: Ask" data-stop="Stop 1 · Ask" data-speaker-notes="Stop 1, fifteen minutes. Switch to the terminal. Run 1.1 first and read the answer out loud: it says it cannot see the account. Then run 1.2 with the same question and point at the line MODEL ASKS. Then 1.3, which is a chat: ask about travel last month, then ask it to compare with October so it needs two lookups. 1.4 and 1.5 can run while you talk through the next slides. Building blocks for this stop are on the chips at the bottom.">
+  <div class="opener">
+    <span class="big">01</span>
+    <p class="eyebrow" style="margin-top:1.2em;">Stop 1 · Ask · 0-15 min</p>
+    <h2>What if a customer could ask about their money?</h2>
+    <div class="cmds"><code>uv run workshop run 1.1</code><code>uv run workshop run 1.2</code><code>uv run workshop run 1.3</code></div>
+    <p class="cue"><b>Demo:</b> same question twice, one tool apart. Then chat with 1.3 and ask it to compare November with October.</p>
+    <div class="blocks"><span>model call</span><span>tool call</span><span>agent loop</span><span>memory and knowledge</span><span>Agents SDK</span></div>
+  </div>
+</section>
+
+<!-- ============ 10 1.1 vs 1.2 ============ -->
+<section class="slide" data-label="1.1 and 1.2: one tool apart" data-stop="Stop 1 · Ask" data-speaker-notes="Two recorded runs of the same question. On the left, 1.1: one model call with a system prompt and the question. The model has no way to see the account, so it sends the customer to online banking. That is the honest outcome; a less careful prompt can get a made-up number instead. On the right, 1.2: the same question with one tool described. The model does not answer. It asks for get_transactions with November's dates and the travel category, the program runs it, and the model answers from three real rows. Point at the total, 997.40, and the line saying the hotel charged twice. Keep that duplicate charge in mind; it comes back in stops 4 and 5.">
+  <div class="pad stack">
+    <p class="eyebrow">Stop 1 · 1.1 and 1.2</p>
+    <h2>One tool turns a refusal into an answer</h2>
+    <div class="grid2 enter" style="margin-top:.6em;">
+      <div class="panel">
+        <div class="panel-h"><span>uv run workshop run 1.1</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="g">YOU:  </span> What did I spend on travel last month?
+<span class="an">MODEL:</span> I don’t have access to your private account information or
+       transaction history. To find out how much you spent on travel
+       last month, please log into your Harbor Bank online banking or
+       mobile app and filter your transactions by category (“Travel”)
+       and date (November 2026).
+
+<span class="ob">The model has no way to look at the account.</span></pre>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span>uv run workshop run 1.2</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="g">YOU:         </span> What did I spend on travel last month?
+<span class="st">MODEL ASKS:  </span> get_transactions({'since': '2026-11-01',
+              'until': '2026-11-30', 'category': 'travel'})
+<span class="ob">TOOL RETURNS:</span>
+T-5012  2026-11-03  Casa Alfama Hotel, Lisbon  -451.20 USD  travel
+T-5013  2026-11-03  Casa Alfama Hotel, Lisbon  -451.20 USD  travel
+T-5018  2026-11-07  SkyBridge Airlines          -95.00 USD  travel
+<span class="an">ANSWER:      </span> Last month, you spent a total of <span class="hl">$997.40</span> on travel.
+- Casa Alfama Hotel, Lisbon: $451.20 (charged twice)
+- SkyBridge Airlines (seat upgrade): $95.00</pre>
+      </div>
+    </div>
+    <p class="note" style="margin-top:1em;">examples/1_ask/1_ask_the_model/main.py:17 · examples/1_ask/2_one_tool_call/main.py:43-58</p>
+  </div>
+</section>
+
+<!-- ============ 11 A TOOL CALL ============ -->
+<section class="slide" data-label="A tool call, step by step" data-stop="Stop 1 · Ask" data-speaker-notes="Walk the round trip slowly, because every later stop is this same round trip with more around it. One: the customer asks. Two: the model reads the tool's name, description and parameters, which is the JSON Schema on the right, and writes a request with arguments. Three: your program runs the real function. The comment in the code says this is where permissions, logging and limits belong, and that matters for production: the model never touches the bank, your code decides. Four: the result goes back as a message with role tool, and the model answers from it.">
+  <div class="pad split">
+    <div class="left narrow">
+      <p class="eyebrow">Stop 1 · 1.2</p>
+      <h2>A tool call, step by step</h2>
+      <div style="display:flex;flex-direction:column;gap:.5em;" class="enter">
+        <div class="card"><span class="num">1</span> <b style="font-weight:500;">Customer asks</b><div class="d">What did I spend on travel last month?</div></div>
+        <div class="card"><span class="num">2</span> <b style="font-weight:500;">Model writes a request</b><div class="d" style="font-family:var(--f-mono);font-size:.82em;">get_transactions(since=2026-11-01, until=2026-11-30, category=travel)</div></div>
+        <div class="card inv"><span class="num">3</span> <b style="font-weight:500;">Your program runs it</b><div class="d">bank.get_transactions reads the data. Permissions, logging and limits go here.</div></div>
+        <div class="card hot"><span class="num">4</span> <b style="font-weight:500;">Model answers from the result</b><div class="d">a total of $997.40 on travel</div></div>
+      </div>
+    </div>
+    <div class="right enter">
+      <div class="panel">
+        <div class="panel-h"><span>The tool, as the model sees it</span><b>examples/1_ask/2_one_tool_call/main.py:19-35</b></div>
+        <pre>GET_TRANSACTIONS = {
+    <span class="s">"type"</span>: <span class="s">"function"</span>,
+    <span class="s">"function"</span>: {
+        <span class="s">"name"</span>: <span class="s">"get_transactions"</span>,
+        <span class="s">"description"</span>: <span class="s">"List the customer's transactions between two dates, ..."</span>,
+        <span class="s">"parameters"</span>: {
+            <span class="s">"type"</span>: <span class="s">"object"</span>,
+            <span class="s">"properties"</span>: {
+                <span class="s">"since"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>, <span class="s">"description"</span>: <span class="s">"Start date, YYYY-MM-DD"</span>},
+                <span class="s">"until"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>, <span class="s">"description"</span>: <span class="s">"End date, YYYY-MM-DD"</span>},
+                <span class="s">"category"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>},
+            },
+            <span class="s">"required"</span>: [<span class="s">"since"</span>],
+        },
+    },
+}</pre>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span>Run it, hand the result back</span><b>main.py:51-56</b></div>
+        <pre><span class="c"># The program runs the real function. This is where permissions, logging and limits belong.</span>
+result = bank.get_transactions(**args)
+messages += [request, {<span class="s">"role"</span>: <span class="s">"tool"</span>, <span class="s">"tool_call_id"</span>: call.id, <span class="s">"content"</span>: result}]</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12 THE AGENT LOOP ============ -->
+<section class="slide" data-label="The agent loop" data-stop="Stop 1 · Ask" data-speaker-notes="1.2 made exactly one tool call. Real questions need a varying number. Compare November with October is two lookups. So the tool call goes in a loop: ask the model, run what it asks for, append the result, repeat until it answers in words. That is the whole agent loop, from scratch, on the left: about fifteen lines in 3_agent_loop/main.py starting at line 49. The step limit at the top is the backstop in case it never stops. On the right is the SDK version of the same agent from 1.5 answering the comparison: two calls, then the answer. This is the first loop from the loops table.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 1 · 1.3 · Agent loop</p>
+      <h2>Repeat until it answers in words</h2>
+      <div class="panel enter">
+        <div class="panel-h"><span>The agent loop, no framework</span><b>examples/1_ask/3_agent_loop/main.py:49-66</b></div>
+        <pre><span class="kw">def</span> agent_turn(messages: list, max_steps: int = 5) -&gt; None:
+    <span class="kw">for</span> step <span class="kw">in</span> range(1, max_steps + 1):
+        response = llm.chat.completions.create(
+            model=MODEL, messages=messages, tools=TOOLS)
+        message = response.choices[0].message
+        messages.append(message)
+
+        <span class="kw">if not</span> message.tool_calls:
+            print(<span class="s">"ANSWER:"</span>, message.content)
+            <span class="kw">return</span>
+
+        <span class="kw">for</span> call <span class="kw">in</span> message.tool_calls:
+            args = json.loads(call.function.arguments)
+            output = bank.get_transactions(**args)
+            messages.append({<span class="s">"role"</span>: <span class="s">"tool"</span>,
+                <span class="s">"tool_call_id"</span>: call.id, <span class="s">"content"</span>: output})
+
+    print(<span class="s">"Stopped: hit the step limit."</span>)</pre>
+      </div>
+    </div>
+    <div class="right">
+      <div class="panel enter">
+        <div class="panel-h"><span>uv run workshop run 1.5</span><b>recorded run · gpt-4.1-mini</b></div>
+        <pre class="wrap"><span class="g">   goal</span>  Compare my travel spending in November with October.
+<span class="st"> step 1</span>  get_transactions({"since": "2026-10-01", "until": "2026-10-31", "category": "travel"})
+<span class="st"> step 2</span>  get_transactions({"since": "2026-11-01", "until": "2026-11-30", "category": "travel"})
+<span class="ob">observe</span>  T-5009  2026-10-28  SkyBridge Airlines  -684.00 USD  travel
+<span class="ob">observe</span>  T-5012 … T-5013 … T-5018  (three November rows)
+<span class="an"> answer</span>  So, your travel spending increased from $684.00 in October
+         to $997.40 in November.</pre>
+      </div>
+      <div class="terms"><span>Terms</span>
+        <div><code class="t">agent loop</code> decide, act, read the result, repeat</div>
+        <div><code class="t">step limit</code> the backstop when the model never stops asking</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13 MEMORY AND KNOWLEDGE FROM SCRATCH ============ -->
+<section class="slide" data-label="1.4 memory and knowledge" data-stop="Stop 1 · Ask" data-speaker-notes="1.4 adds memory and knowledge to the same loop, still with no framework, so nothing is hidden. Knowledge is a tool: search_policies, whose results land in the conversation like any tool result. Short-term memory is the messages list itself; a new conversation starts a new list. Long-term memory is a file. A remember tool writes to it, and the system prompt reads it at the start of every conversation. In the run on the right, conversation 2 is a fresh list. Only memory.json carried over, and the agent found the 120-day dispute rule with a search. Stop 4 does all three again with the SDK and goes deeper.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 1 · 1.4</p>
+      <h2>Memory and knowledge, from scratch</h2>
+      <div class="tablewrap enter"><table class="t">
+        <thead><tr><th>Piece</th><th>What it is in 1.4</th><th>Where</th></tr></thead>
+        <tbody>
+          <tr><td>Knowledge</td><td>A search tool whose results land in the conversation</td><td class="m">main.py:48</td></tr>
+          <tr><td>Short-term memory</td><td>The messages list, resent on every call</td><td class="m">main.py:91</td></tr>
+          <tr><td>Long-term memory</td><td>A file written by a tool and read into the system prompt</td><td class="m">main.py:27, :33</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note" style="margin-top:.8em;">examples/1_ask/4_memory_and_knowledge/</p>
+    </div>
+    <div class="right">
+      <div class="panel enter">
+        <div class="panel-h"><span>uv run workshop run 1.4</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="ob">--- conversation 1 ---</span>
+<span class="g">YOU:  </span> I'm saving for a house deposit: $40,000 by December 2027.
+<span class="st">step  </span> remember({'fact': 'The customer is saving for a house deposit:
+       $40,000 by December 2027.'})  -&gt; saved
+
+<span class="ob">--- conversation 2: a new messages list; only memory.json carried over ---</span>
+<span class="g">YOU:  </span> The Lisbon hotel charged me twice in November. By when can I
+       dispute it, and how does getting that money back affect my goal?
+<span class="st">step  </span> search_policies({'query': 'time limit to dispute a card transaction'})
+       -&gt; [Card disputes (Card Terms v4) | Harbor Bank Card Terms v4, current | 2026-10-01]
+<span class="an">AGENT:</span> You can dispute a card transaction (such as a duplicate hotel
+       charge) within 120 days of the transaction date. …
+       you’ll be closer to your house deposit goal immediately …</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 14 THE SDK ============ -->
+<section class="slide" data-label="1.5 the Agents SDK" data-stop="Stop 1 · Ask" data-speaker-notes="Now the same agent in the OpenAI Agents SDK. The three building blocks from 1.3 map one to one. The prompt becomes Agent instructions. The JSON Schema you wrote by hand becomes function_tool, which reads the function's name, type hints and docstring. The loop becomes Runner. That is all of 1.5: eleven lines. Every later example starts from this agent and clones it with one more thing. Run uv run workshop explain 1.5, and later explain 2 or explain 5.1, to print what each clone adds.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 1 · 1.5 · Agents SDK</p>
+      <h2>A library runs the same loop</h2>
+      <p class="lead">Nothing new happens. The SDK takes over the code you wrote in 1.3, and every later stop clones this agent.</p>
+      <div class="tablewrap enter"><table class="t">
+        <thead><tr><th>In 1.3, by hand</th><th>In the SDK</th></tr></thead>
+        <tbody>
+          <tr><td>The system prompt</td><td class="m">Agent(instructions=...)</td></tr>
+          <tr><td>The JSON Schema</td><td class="m">function_tool(fn)</td></tr>
+          <tr><td>The loop</td><td class="m">Runner.run(agent, question)</td></tr>
+          <tr><td>Add one thing</td><td class="m">agent.clone(tools=[...])</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="right">
+      <div class="panel enter">
+        <div class="panel-h"><span>The whole agent</span><b>examples/1_ask/5_agent_sdk/main.py:18-30</b></div>
+        <pre>agent = Agent(
+    name=<span class="s">"Assistant"</span>,
+    instructions=(
+        f<span class="s">"You are the {bank.BANK} assistant, talking to a signed-in customer. "</span>
+        f<span class="s">"Today is {bank.TODAY}. "</span>
+        <span class="s">"Answer from their real data using your tools, never from memory. "</span>
+        <span class="s">"Show totals in USD."</span>
+    ),
+    tools=[function_tool(bank.get_transactions), function_tool(bank.get_accounts)],
+    model=model(),
+)
+
+<span class="kw">if</span> __name__ == <span class="s">"__main__"</span>:
+    print_run(QUESTION, Runner.run_sync(agent, QUESTION))</pre>
+      </div>
+      <div class="note">Try it: uv run workshop explain 1.5</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15 STOP 2 OPENER ============ -->
+<section class="slide dark" data-label="Stop 2: Documents" data-stop="Stop 2 · Documents" data-speaker-notes="Stop 2, minutes 15 to 30. Run uv run workshop run 2 and open localhost 8765. The page looks like a word processor with a chat on the side. Type: Build my November spending report. Sections appear one at a time as the agent calls its tools, and each tool call shows as a chip in the chat. Then ask for an edit: move the section about unusual charges to the top and cut the summary to two sentences. Then select a sentence in the page and click Ask about this. This is the conversation loop: the person closes each turn.">
+  <div class="opener">
+    <span class="big">02</span>
+    <p class="eyebrow" style="margin-top:1.2em;">Stop 2 · Documents · 15-30 min</p>
+    <h2>What if it wrote the document with you?</h2>
+    <div class="cmds"><code>uv run workshop run 2</code><code>open http://localhost:8765</code></div>
+    <p class="cue"><b>Demo:</b> “Build my November spending report.” Then “Move the section about unusual charges to the top and cut the summary to two sentences.” Then select text and press Ask about this.</p>
+    <div class="blocks"><span>document state</span><span>editing tools</span><span>web page</span><span>conversation loop</span></div>
+  </div>
+</section>
+
+<!-- ============ 16 STUDIO ============ -->
+<section class="slide" data-label="The studio's building blocks" data-stop="Stop 2 · Documents" data-speaker-notes="How it is built. The document lives in document.py, with one tool per editing verb: read, set the title, write a section, replace text, rename, remove, move. The studio agent is 1.5's agent cloned with those tools and three sentences about working with a reader: build a section at a time, read before editing, change only what was asked. On the right is the recorded trace of the edit request. It reads first, writes the new section, moves it to the top and replaces text in the summary. Look closely at the report from this run: it says dining was 215.00 and total spending 2,498.43. Both are wrong. Remember that for stop 5, where a checker catches this kind of slip.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 2 · How it's built</p>
+      <h2>Editing verbs as tools</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:.4em;margin-bottom:1em;" class="enter">
+        <code class="t">read_document</code><code class="t">set_title</code><code class="t">write_section</code><code class="t">replace_text</code><code class="t">rename_section</code><code class="t">remove_section</code><code class="t">move_section</code>
+      </div>
+      <p class="note" style="margin-bottom:1em;">examples/2_documents/document.py:61-137</p>
+      <div class="panel">
+        <div class="panel-h"><span>1.5's agent, cloned as Studio</span><b>examples/2_documents/agent.py:15-25</b></div>
+        <pre class="wrap">agent = base.clone(
+    name=<span class="s">"Studio"</span>,
+    instructions=base.instructions
+    + <span class="s">" ... To change one: read_document first, then make the smallest edit
+    that does what was asked (replace_text for a phrase, write_section for
+    a whole section) and leave the rest alone. ..."</span>,
+    tools=[*base.tools, *[function_tool(fn) <span class="kw">for</span> fn <span class="kw">in</span> document.TOOLS]],
+)</pre>
+      </div>
+    </div>
+    <div class="right">
+      <div class="panel enter">
+        <div class="panel-h"><span>uv run workshop run 2 · the edit request</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="g">   you</span>  Move the section about unusual charges to the top and cut
+        the summary to two sentences
+<span class="st">  step</span>  Studio · read_document
+<span class="st">  step</span>  Studio · write_section Unusual Charges and Alerts
+<span class="ob">        added 'Unusual Charges and Alerts' at the end</span>
+<span class="st">  step</span>  Studio · move_section Unusual Charges and Alerts
+<span class="ob">        moved 'Unusual Charges and Alerts' to the top</span>
+<span class="st">  step</span>  Studio · replace_text Summary
+<span class="ob">        changed text in 'Summary'</span>
+<span class="an">answer</span>  Studio: The section about unusual charges is now at the top,
+        and the summary is shortened to two sentences.</pre>
+      </div>
+      <div class="note">The page polls the server for state and redraws only the sections whose version changed.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 17 STOP 3 OPENER ============ -->
+<section class="slide dark" data-label="Stop 3: MCP Apps" data-stop="Stop 3 · MCP Apps" data-speaker-notes="Stop 3, minutes 30 to 45. Two things to show. First, uv run workshop run 3: the agent lists the server's tools and answers a spending question over MCP. Second, the host page, which needs no model and no API key: uv run python examples/3_mcp_apps/host/server.py, then open localhost 8767. The spending card renders in a sandboxed frame and the right panel lists every message between the host and the card. Press Dispute on the second Casa Alfama Hotel charge, the one marked possible duplicate, and point at the tools/call in the panel. The host page loads the MCP Apps library from jsDelivr, so the laptop needs internet. VS Code Copilot also supports this, but rendering there has not been tried with this repo, so use the host for the live demo.">
+  <div class="opener">
+    <span class="big">03</span>
+    <p class="eyebrow" style="margin-top:1.2em;">Stop 3 · MCP Apps · 30-45 min</p>
+    <h2>What if the bank's tools appeared in your assistant, with their own screens?</h2>
+    <div class="cmds"><code>uv run workshop run 3</code><code>uv run python examples/3_mcp_apps/host/server.py</code></div>
+    <p class="cue"><b>Demo:</b> open localhost:8767, then press Dispute on the second Casa Alfama Hotel charge and watch the panel.</p>
+    <div class="blocks"><span>MCP server</span><span>MCP Apps</span><span>host</span><span>sandboxed frame</span></div>
+  </div>
+</section>
+
+<!-- ============ 18 MCP ============ -->
+<section class="slide" data-label="MCP: one server, many hosts" data-stop="Stop 3 · MCP Apps" data-speaker-notes="So far the tools lived inside the agent's own code. MCP, the Model Context Protocol, publishes them once as a server so any MCP host can use them: VS Code Copilot chat, Claude, the workshop's small host page, or the agent in this folder. The server registers the same plain bank functions from stop 1. MCP reads their names, type hints and docstrings to write each schema, the way function_tool did. On the right, the run's discovery output: four tools, and one of them, show_spending, carries a ui resource URI. That is the hook for the next slide.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 3 · MCP</p>
+      <h2>One server, any host</h2>
+      <p class="lead">MCP is a standard way to publish tools and data. Write the server once, and every MCP host can call it.</p>
+      <div class="panel">
+        <div class="panel-h"><span>The plain bank tools</span><b>examples/3_mcp_apps/server.py:118-123</b></div>
+        <pre>server = MCPServer(f<span class="s">"{bank.BANK} tools"</span>, ..., extensions=[apps])
+server.tool()(bank.get_accounts)
+server.tool()(bank.get_transactions)
+server.tool()(bank.open_dispute)</pre>
+      </div>
+      <div class="terms" style="margin-top:1em;"><span>Terms</span>
+        <div><code class="t">MCP</code> Model Context Protocol: tools and data behind one standard interface</div>
+        <div><code class="t">host</code> the app that holds the MCP session: VS Code, Claude, a page</div>
+      </div>
+    </div>
+    <div class="right">
+      <div style="position:relative;height:16em;" class="enter">
+        <svg viewBox="0 0 600 260" style="position:absolute;inset:0;width:100%;height:100%;" aria-hidden="true">
+          <g stroke="var(--line)" stroke-width="2"><line x1="300" y1="130" x2="95" y2="40"/><line x1="300" y1="130" x2="505" y2="40"/><line x1="300" y1="130" x2="95" y2="220"/><line x1="300" y1="130" x2="505" y2="220"/></g>
+        </svg>
+        <div class="card inv" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;"><div class="v">server.py</div><div class="d">Harbor Bank tools</div></div>
+        <div class="card" style="position:absolute;left:0;top:0;"><div class="v" style="font-size:.95em;">VS Code Copilot chat</div></div>
+        <div class="card" style="position:absolute;right:0;top:0;"><div class="v" style="font-size:.95em;">Claude</div></div>
+        <div class="card" style="position:absolute;left:0;bottom:0;"><div class="v" style="font-size:.95em;">Workshop host page</div></div>
+        <div class="card" style="position:absolute;right:0;bottom:0;"><div class="v" style="font-size:.95em;">The agent in agent.py</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span>uv run workshop run 3 · discovery</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="st">discover</span>  show_spending  _meta.ui.resourceUri = <span class="hl">ui://bank/spending.html</span>
+<span class="st">discover</span>  get_accounts
+<span class="st">discover</span>  get_transactions
+<span class="st">discover</span>  open_dispute</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 19 MCP APPS ============ -->
+<section class="slide" data-label="MCP Apps: a tool with a screen" data-stop="Stop 3 · MCP Apps" data-speaker-notes="MCP Apps adds a screen to a tool. show_spending is an ordinary tool that also points at a ui resource, a small HTML page. A host that supports MCP Apps calls the tool, sees the resource URI, fetches the page and renders it in a sandboxed frame, with a content security policy built from the list the server publishes. The card never talks to the server. When you press Dispute, the card asks the host, and the host decides whether to forward the tools/call to open_dispute. No model sits in that path. A client without MCP Apps, like the agent in this folder, calls the same tool and gets the same data as text: the answer at the bottom is from the recorded run.">
+  <div class="pad stack">
+    <p class="eyebrow">Stop 3 · MCP Apps</p>
+    <h2>A tool that brings its own screen</h2>
+    <div class="flow-row enter" style="margin:.4em 0 1em;">
+      <div class="card"><span class="num">1</span><div class="v">Model calls show_spending</div><div class="d">month 2026-11</div></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="card"><span class="num">2</span><div class="v">Host reads the resource URI</div><div class="d">and fetches ui://bank/spending.html</div></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="card inv"><span class="num">3</span><div class="v">Card renders in a sandbox</div><div class="d">CSP built from the server's list</div></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="card hot"><span class="num">4</span><div class="v">Dispute button</div><div class="d">host relays tools/call open_dispute, with no model</div></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-h"><span>Bind the tool to its screen</span><b>examples/3_mcp_apps/server.py:82-83, :107-113</b></div>
+        <pre>@apps.tool(resource_uri=SPENDING_UI, visibility=[<span class="s">"model"</span>, <span class="s">"app"</span>])
+<span class="kw">def</span> show_spending(month: str = <span class="s">"2026-11"</span>) -&gt; SpendingSummary:
+    ...
+apps.add_html_resource(
+    SPENDING_UI, HTML.read_text(encoding=<span class="s">"utf-8"</span>),
+    title=<span class="s">"Spending card"</span>,
+    csp=ResourceCsp(resource_domains=[<span class="s">"https://cdn.jsdelivr.net"</span>]),
+    prefers_border=True,
+)</pre>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span>Same tool, read as text by the agent</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="st"> step 1</span>  show_spending({"month":"2026-11"})
+<span class="an"> answer</span>  Your total spending for November was $2,493.73.
+         - Travel: $997.40  - Shopping: $741.99
+         - Groceries: $357.63  - Dining: $216.00
+         - Bills: $112.75  - Fees: $27.07
+         - Transport: $24.90  - Subscriptions: $15.99</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 20 STOP 4 OPENER ============ -->
+<section class="slide dark" data-label="Stop 4: Knows you" data-stop="Stop 4 · Knows you" data-speaker-notes="Stop 4, minutes 45 to 55. Three short runs. 4.1 asks whether the Lisbon charge can still be disputed and by when; point at the citation. 4.2 saves a savings goal in one run and uses it in the next. 4.3 is the one to slow down on: the agent does a dispute the wrong way, the customer corrects it, the correction is saved as a skill file, and a brand-new conversation follows it. Each step clones the previous agent, so uv run workshop explain 4.3 shows exactly what was added.">
+  <div class="opener">
+    <span class="big">04</span>
+    <p class="eyebrow" style="margin-top:1.2em;">Stop 4 · Knows you · 45-55 min</p>
+    <h2>What if it knew today's policy and remembered you?</h2>
+    <div class="cmds"><code>uv run workshop run 4.1</code><code>uv run workshop run 4.2</code><code>uv run workshop run 4.3</code></div>
+    <p class="cue"><b>Demo:</b> a cited dispute deadline, a goal carried into a new conversation, then a correction saved as a skill and followed next time.</p>
+    <div class="blocks"><span>retrieval</span><span>memory</span><span>skills</span><span>learning loop</span></div>
+  </div>
+</section>
+
+<!-- ============ 21 DOESN'T KNOW YOUR RULES ============ -->
+<section class="slide" data-label="It does not know your rules" data-stop="Stop 4 · Knows you" data-speaker-notes="Start with the problem. The model learned from public text up to a training cutoff. It never saw Harbor Bank's card terms, and those terms change. The fixtures make that concrete. Card terms v3 from 2024 gave 60 days from the statement date. Version 4, current since October 2026, gives 120 days from the transaction date. And a forum post from November claims 30 days. A model guessing from memory could give any of these. The fix in 4.1 is two parts: a search tool over the documents, and instructions that say which document wins and how to cite, so a person can check the answer.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 4 · 4.1 · Knowledge</p>
+      <h2>It does not know your bank's rules</h2>
+      <p class="lead">The model learned from public text up to a <strong>training cutoff</strong>. Your policies are private, and they change.</p>
+      <p class="callout">Three documents in the fixtures give three different deadlines for the same dispute.</p>
+      <div class="terms"><span>Terms</span>
+        <div><code class="t">training cutoff</code> the date the model's knowledge stops</div>
+        <div><code class="t">grounding</code> answering from documents supplied at run time, with citations</div>
+      </div>
+    </div>
+    <div class="right enter">
+      <div class="card"><div class="k">Card Terms v3 · 2024-05-01</div><div class="v">60 days from the statement date</div><div class="d">Superseded.</div></div>
+      <div class="card hot"><div class="k">Card Terms v4 · 2026-10-01 · current</div><div class="v">120 days from the transaction date</div><div class="d">Provisional credit within 5 business days for disputes under $500.</div></div>
+      <div class="card"><div class="k">Forum post · 2026-11-30</div><div class="v">“disputes now have to be filed within 30 days”</div><div class="d">A friend of a friend. Unverified.</div></div>
+      <div class="note">fixtures/bank/policies/card-terms-v3.md, card-terms-v4.md, community-forum-disputes.md</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 22 RETRIEVAL ============ -->
+<section class="slide" data-label="Retrieval: look it up, then answer" data-stop="Stop 4 · Knows you" data-speaker-notes="This is retrieval-augmented generation, RAG, in plain terms: look it up, then answer. The question goes to a search tool, the best passages come back with their title and date, they land in the window, and the model answers from them with a citation. In the recorded run, the agent pulls the November travel rows and searches the policies in the same step, gets Card Terms v4, and works out the last date: March 3, 2027. Be honest about one thing: search_policies in this repo counts keyword matches. It is about ten lines in bank.py. Production retrieval uses embeddings, which is the next slide, but the shape of the agent stays the same.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 4 · 4.1 · Retrieval</p>
+      <h2>Look it up, then answer</h2>
+      <div class="flow-row enter" style="flex-direction:column;gap:.45em;">
+        <div class="card"><span class="num">1</span> Question asks about a rule</div>
+        <div class="card"><span class="num">2</span> <code class="t">search_policies</code> returns passages with title and date</div>
+        <div class="card"><span class="num">3</span> Passages land in the context window</div>
+        <div class="card hot"><span class="num">4</span> Answer cites [title, date]</div>
+      </div>
+      <p class="body" style="margin-top:1em;">In this repo the search counts keyword matches: <span class="note">src/agent_workshop/bank.py:119-130</span>. Production search uses embeddings; the agent around it stays the same.</p>
+    </div>
+    <div class="right">
+      <div class="panel enter">
+        <div class="panel-h"><span>uv run workshop run 4.1</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="g">   goal</span>  I think the Lisbon hotel charged me twice in November.
+         Can I still dispute it, and by when?
+<span class="st"> step 1</span>  get_transactions({"since": "2026-11-01", "until": "2026-11-30", "category": "travel"})
+<span class="st"> step 2</span>  search_policies({"query": "dispute deadline for card charges"})
+<span class="ob">observe</span>  [Card disputes (Card Terms v4) | Harbor Bank Card Terms v4, current | 2026-10-01]
+         From 1 October 2026, card transactions can be disputed within
+         120 days of the transaction date. …
+<span class="an"> answer</span>  You were charged twice by Casa Alfama Hotel, Lisbon, on
+         November 3, 2026, for $451.20 each. Based on the most recent
+         Harbor Bank Card Terms (effective 2026-10-01), you can dispute …
+         within 120 days of the transaction date.
+         Since the charges occurred on November 3, 2026, you have until
+         <span class="hl">March 3, 2027</span>, to file a dispute.</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 23 RAG LADDER ============ -->
+<section class="slide" data-label="Retrieval is a ladder" data-stop="Stop 4 · Knows you" data-speaker-notes="Retrieval comes in rungs. The workshop sits on the first rung: keyword counting over whole documents, enough for seven short policy files. The next rung splits documents into chunks and turns each chunk into an embedding, a list of numbers that captures meaning, so 'how long do I have to complain about a charge' finds the dispute deadline with no shared words. Then hybrid search with a reranker, and then retrieval the agent calls several times as it works. Each rung sends better passages into the window. People also ask: why not train the model on our documents? Fine-tuning changes style and format well. For facts that change, such as a deadline that moved from 60 to 120 days, lookup with a citation is cheaper to update and easier to check.">
+  <div class="pad stack">
+    <p class="eyebrow">Stop 4 · Retrieval</p>
+    <h2>Retrieval is a ladder</h2>
+    <p class="lead">Each rung sends better passages into the window. Better passages raise accuracy more than a bigger model does.</p>
+    <div class="grid4 enter">
+      <div class="card hot"><div class="k">Rung 1 · this workshop</div><div class="v">Keyword match</div><div class="d">Count query words in each document. Fine for seven short files.</div></div>
+      <div class="card"><div class="k">Rung 2</div><div class="v">Chunks and embeddings</div><div class="d">Split documents, embed each chunk, find nearest meaning.</div></div>
+      <div class="card"><div class="k">Rung 3</div><div class="v">Hybrid and rerank</div><div class="d">Keywords plus embeddings, then a model reorders the top results.</div></div>
+      <div class="card"><div class="k">Rung 4</div><div class="v">Agent-driven retrieval</div><div class="d">The agent searches, reads, then searches again with a better query.</div></div>
+    </div>
+    <div class="grid2" style="margin-top:1.2em;">
+      <div class="card"><div class="k">Why not fine-tune on the documents?</div><div class="d" style="font-size:1em;">Fine-tuning shapes style and format. Facts that change need a lookup with a date and a source, so an update is a file edit and a person can check the answer.</div></div>
+      <div class="terms" style="border-top:0;padding-top:0;"><span>Terms</span>
+        <div><code class="t">chunk</code> a passage cut from a longer document</div>
+        <div><code class="t">embedding</code> numbers that place text by meaning, so similar meanings sit close</div>
+        <div><code class="t">RAG</code> retrieval-augmented generation: look it up, then answer</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 24 MEMORY ============ -->
+<section class="slide" data-label="Every conversation starts from zero" data-stop="Stop 4 · Knows you" data-speaker-notes="Memory. Because the model is stateless, separate conversations do not connect: the customer who told you their goal yesterday is a stranger today. 4.2 fixes that with three small pieces. A SQLite table is the store. A remember tool is the write side, which the model calls when the customer says something worth keeping. And the read side is the instructions themselves, written as a function, so they are rebuilt at the start of every run with whatever is saved. The comment explains why: a 'call recall first' tool is unreliable because smaller models skip it. In the recorded run, conversation 2 is a new run and the agent relates November's spending to the house deposit goal. This run used gpt-4.1-mini; its spending figures in that answer are loose, which is a good preview of stop 5's checker.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 4 · 4.2 · Memory</p>
+      <h2>Every conversation starts from zero</h2>
+      <p class="lead">A store, a tool that writes to it, and a prompt that reads it on every run.</p>
+      <div class="panel enter">
+        <div class="panel-h"><span>Instructions as a function</span><b>examples/4_knows_you/2_remembers_goals/main.py:45-54</b></div>
+        <pre class="wrap"><span class="kw">def</span> instructions(context, agent) -&gt; str:
+    <span class="c"># Runs at the start of every run, so saved memory is in the prompt before the model decides anything.</span>
+    <span class="c"># A "call recall first" tool is unreliable: smaller models skip it.</span>
+    <span class="kw">return</span> (
+        f<span class="s">"{base.instructions}\n\nWhat you know about this customer from earlier conversations:\n{memories()}\n"</span>
+        <span class="s">"Relate every answer about money to these goals: ..."</span>
+    )
+
+agent = base.clone(instructions=instructions, tools=[*base.tools, function_tool(remember)])</pre>
+      </div>
+    </div>
+    <div class="right">
+      <div class="panel enter">
+        <div class="panel-h"><span>uv run workshop run 4.2</span><b>recorded run · gpt-4.1-mini</b></div>
+        <pre class="wrap"><span class="ob">--- conversation 1 ---</span>
+<span class="g">   goal</span>  I'm saving for a house deposit: $40,000 by December 2027.
+         Keep that in mind from now on.
+<span class="st"> step 1</span>  remember({"key":"savings_goal_house_deposit",
+                   "value":"$40,000 by December 2027"})
+<span class="ob">observe</span>  saved savings_goal_house_deposit
+<span class="kw"> sqlite</span>  - savings_goal_house_deposit: $40,000 by December 2027
+
+<span class="ob">--- conversation 2: a new run, nothing carried over except the database ---</span>
+<span class="g">   goal</span>  How did my spending look in November?
+<span class="an"> answer</span>  … You also transferred $600 into your Goal Saver for your
+         house deposit savings. Let me know if you'd like insights on
+         how this spending impacts your progress toward your $40,000
+         house deposit goal by December 2027.</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 25 SHORT VS LONG ============ -->
+<section class="slide" data-label="Short-term and long-term memory" data-stop="Stop 4 · Knows you" data-speaker-notes="Two kinds of memory, and you choose what moves from one to the other. Short-term is the messages list: it lasts one conversation and costs tokens on every call. Long-term lives outside the model, in a file or a table, and only what the model chose to save with remember goes there. The four cards at the bottom are where memory gets hard in a bank. Facts go stale, so 4.2's remember replaces the older value for the same key. Memory must be scoped to one customer. The customer should be able to see and remove what is kept. And every saved fact sits in the prompt, so the prompt grows.">
+  <div class="pad stack">
+    <p class="eyebrow">Stop 4 · Memory</p>
+    <h2>Short-term and long-term memory</h2>
+    <div class="grid2 enter">
+      <div class="card"><div class="k">Short-term · one conversation</div><div class="v">The messages list</div><div class="d">Resent on every call and gone when the conversation ends. 1.4 builds a new list per conversation; the SDK carries one over with <code class="t">to_input_list()</code>.</div><div class="note" style="margin-top:.5em;">1_ask/4_memory_and_knowledge/main.py:91</div></div>
+      <div class="card hot"><div class="k">Long-term · across conversations</div><div class="v">A store the prompt reads</div><div class="d">Only what the model saves with <code class="t">remember</code>. 1.4 uses a JSON file, 4.2 a SQLite table keyed by name.</div><div class="note" style="margin-top:.5em;">4_knows_you/2_remembers_goals/main.py:26-39</div></div>
+    </div>
+    <p class="eyebrow" style="margin-top:1.4em;">Where it gets hard in a bank</p>
+    <div class="grid4">
+      <div class="card"><div class="v">Stale facts</div><div class="d">A new goal replaces the old one: 4.2 upserts by key.</div></div>
+      <div class="card"><div class="v">Scope</div><div class="d">One customer's memory never reaches another customer's prompt.</div></div>
+      <div class="card"><div class="v">Consent</div><div class="d">The customer can see what is kept and remove it.</div></div>
+      <div class="card"><div class="v">Prompt size</div><div class="d">Every saved fact is sent on every call.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 26 SKILLS ============ -->
+<section class="slide" data-label="Skills: a correction saved as a procedure" data-stop="Stop 4 · Knows you" data-speaker-notes="Memory keeps facts. A skill keeps a way of doing something. Walk the three parts of the 4.3 run. Task 1: asked to dispute the duplicate hotel charge, the agent opens disputes on both copies, D-7001 and D-7002, which would dispute the real charge too. The customer corrects it and asks for that to become the procedure. The agent saves a SKILL.md file, shown in the middle. Task 2 is a brand-new conversation about a different charge, the Streamly subscription. The agent reads the skill, checks the deadline in the current terms, and opens one dispute. Only the skill's name and one-line description sit in the prompt; read_skill loads the steps when needed. This is the learning loop: a person's correction changes what the system does next time. In production a person reviews a new skill before it is trusted.">
+  <div class="pad stack">
+    <p class="eyebrow">Stop 4 · 4.3 · Skills · Learning loop</p>
+    <h2>A correction, saved as a procedure</h2>
+    <div class="grid3 enter" style="align-items:start;">
+      <div class="panel">
+        <div class="panel-h"><span>task 1: no skill yet</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="g">goal</span>  Please dispute the duplicate Lisbon
+      hotel charge from November.
+<span class="st">step</span>  open_dispute T-5012
+<span class="st">step</span>  open_dispute T-5013
+<span class="er">obs </span>  dispute D-7001 opened for T-5012
+<span class="er">obs </span>  dispute D-7002 opened for T-5013
+<span class="ob">Both copies disputed, the real charge too.</span></pre>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span>the correction, saved</span><b>skills/card-dispute-procedure/SKILL.md</b></div>
+        <pre class="wrap">---
+name: card-dispute-procedure
+description: Use this for any request to
+  dispute a card transaction.
+---
+1. Use functions.search_policies to check the
+current card terms for the dispute deadline.
+2. Tell the customer the last day they can
+dispute, based on the transaction date.
+3. For duplicate transactions, only open a
+dispute for the extra copy (not the original).
+4. Open the dispute(s) with functions.open_dispute …</pre>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span>task 2: new conversation</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="g">goal</span>  Streamly charged me on December 9
+      but I cancelled on November 20.
+<span class="st">step 1</span> get_transactions …
+<span class="st">step 2</span> <span class="hl">read_skill card-dispute-procedure</span>
+<span class="st">step 3</span> search_policies card dispute deadline
+<span class="st">step 4</span> open_dispute T-5028
+<span class="an">obs </span>  dispute D-7003 opened for T-5028</pre>
+      </div>
+    </div>
+    <p class="body" style="margin-top:1em;">Only each skill's name and description go into the prompt; <code class="t">read_skill</code> loads the steps on demand. <span class="note">examples/4_knows_you/3_learns_procedures/main.py:23-31, :40-49</span></p>
+  </div>
+</section>
+
+<!-- ============ 27 STOP 5 OPENER ============ -->
+<section class="slide dark" data-label="Stop 5: A team" data-stop="Stop 5 · A team" data-speaker-notes="Stop 5, the longest, minutes 55 to 75. Three runs. 5.1: two customer messages, one goes to a Disputes agent and one to a Fraud agent. 5.2 brings back the studio from stop 2: in a terminal it serves the page; type 'Write my November spending report with your writers, then check the numbers' and watch the chat name each writer on its tool calls. Open the check result from its chip. 5.3 starts a second service, another bank's agent, and asks it a question over A2A. It prints that bank's agent card first.">
+  <div class="opener">
+    <span class="big">05</span>
+    <p class="eyebrow" style="margin-top:1.2em;">Stop 5 · A team · 55-75 min</p>
+    <h2>What if a team of agents handled it?</h2>
+    <div class="cmds"><code>uv run workshop run 5.1</code><code>uv run workshop run 5.2</code><code>uv run workshop run 5.3</code></div>
+    <p class="cue"><b>Demo:</b> a handoff to Disputes or Fraud, writers drafting at once while a checker adds up the numbers, then a question to another bank's agent.</p>
+    <div class="blocks"><span>handoffs</span><span>parallel agents</span><span>check loop</span><span>A2A</span></div>
+  </div>
+</section>
+
+<!-- ============ 28 HANDOFFS ============ -->
+<section class="slide" data-label="Handoffs" data-stop="Stop 5 · A team" data-speaker-notes="One agent with every tool and every rule gets harder to steer as it grows: dispute rules sit next to fraud rules, and the model picks from a long tool list every turn. A handoff splits the work. The front desk is 4.1's agent with two handoffs. The SDK turns each handoff into a tool named transfer_to followed by the agent's name, so choosing a specialist is the same decision as choosing a tool. Each specialist has a short prompt and only the tools its job needs; the front desk reads each one's handoff_description to decide. In the recorded run, Disputes opens a dispute on T-5013 only, the extra copy, and Fraud freezes the card.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 5 · 5.1 · Handoffs</p>
+      <h2>A front desk and two specialists</h2>
+      <div class="enter" style="display:flex;flex-direction:column;gap:.6em;">
+        <div class="card inv"><div class="v">Front desk</div><div class="d">4.1's agent plus two handoffs, seen as transfer_to_&lt;agent&gt; tools</div></div>
+        <div class="grid2" style="gap:.6em;">
+          <div class="card"><div class="k">Disputes</div><div class="d">search_policies, get_transactions, open_dispute</div></div>
+          <div class="card"><div class="k">Fraud</div><div class="d">get_transactions, get_accounts, freeze_card</div></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:1em;">
+        <div class="panel-h"><span>The front desk</span><b>examples/5_team/1_handoffs/main.py:66-72</b></div>
+        <pre class="wrap">agent = base.clone(
+    name=<span class="s">"Front desk"</span>,
+    instructions=base.instructions
+    + <span class="s">" Answer general questions yourself. Hand disputes about a charge to Disputes,
+    and charges the customer does not recognise to Fraud, ..."</span>,
+    handoffs=[disputes, fraud],
+)</pre>
+      </div>
+    </div>
+    <div class="right">
+      <div class="panel enter">
+        <div class="panel-h"><span>uv run workshop run 5.1</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="g">   goal</span>  I think the Lisbon hotel charged me twice in November.
+<span class="kw">handoff</span>  Front desk -&gt; Disputes
+<span class="st"> step 2</span>  [Disputes] search_policies({"query":"card dispute deadline"})
+<span class="st"> step 3</span>  [Disputes] open_dispute({"transaction_id":"<span class="hl">T-5013</span>", …})
+<span class="ob">observe</span>  [Disputes] dispute D-7001 opened for T-5013
+<span class="an"> answer</span>  [Disputes] … I've initiated a dispute for the duplicate
+         charge, leaving the original transaction as is.
+
+<span class="g">   goal</span>  There are two charges from Gearloft Outdoor in November
+         that I don't recognise. …
+<span class="kw">handoff</span>  Front desk -&gt; Fraud
+<span class="st"> step 3</span>  [Fraud] freeze_card({"card_id":"CARD-1001-PRM", …})
+<span class="ob">observe</span>  [Fraud] card CARD-1001-PRM frozen</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 29 PARALLEL WRITERS ============ -->
+<section class="slide" data-label="Parallel writers and a checker" data-stop="Stop 5 · A team" data-speaker-notes="5.2 is stop 2's studio with a team. The Editor plans the report and calls draft_sections, which starts one Writer agent per section with asyncio.gather, so the model calls overlap. Each writer's write tool is built inside a function, so it can only touch its own section whatever the model asks. When the writers finish, the Editor calls check_numbers, a plain Python function that computes November's totals in Decimal and compares every dollar amount in the document. In the recorded run, the Summary writer said 2,495.73; the code says 2,493.73. The Editor fixed it with replace_text. This is the check loop: produce, check in code, fix. One honest detail: in that run the Editor's fix missed one copy of the wrong figure inside a table formula, so a second check pass would still have work to do. Runs differ: another recorded run found no mismatches at all.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 5 · 5.2 · Check loop</p>
+      <h2>Writers in parallel, totals in code</h2>
+      <div class="enter" style="display:flex;flex-direction:column;gap:.5em;">
+        <div class="card inv"><div class="v">Editor</div><div class="d">set_title, then draft_sections with every heading</div></div>
+        <div style="display:flex;gap:.4em;">
+          <div class="card" style="flex:1;padding:.6em;text-align:center;font-size:.85em;">Summary</div>
+          <div class="card" style="flex:1;padding:.6em;text-align:center;font-size:.85em;">Income</div>
+          <div class="card" style="flex:1;padding:.6em;text-align:center;font-size:.85em;">Expenses</div>
+          <div class="card" style="flex:1;padding:.6em;text-align:center;font-size:.85em;">+4 more</div>
+        </div>
+        <div class="note" style="text-align:center;">seven Writer agents at once, each can write only its own section</div>
+        <div class="card hot"><div class="v">check_numbers</div><div class="d">Python, Decimal: every dollar amount against the real totals</div></div>
+      </div>
+      <div class="panel" style="margin-top:.8em;">
+        <div class="panel-h"><span>Start every writer, then wait</span><b>examples/5_team/2_parallel_writers/main.py:80-84</b></div>
+        <pre>results = <span class="kw">await</span> asyncio.gather(*(
+    Runner.run(w, f<span class="s">"Write the '{heading}' section."</span>, hooks=server.hooks,
+               max_turns=10, run_config=server.IN_ORDER)
+    <span class="kw">for</span> heading, w <span class="kw">in</span> zip(headings, writers)
+), return_exceptions=True)</pre>
+      </div>
+    </div>
+    <div class="right">
+      <div class="panel enter">
+        <div class="panel-h"><span>uv run workshop run 5.2 · Editor · check_numbers</span><b>recorded run</b></div>
+        <pre class="wrap">Totals computed in code from 16 November transactions
+(spending leaves out income and the transfer to savings):
+  dining: $216.00     groceries: $357.63   shopping: $741.99
+  travel: $997.40     bills: $112.75       fees: $27.07
+  transport: $24.90   subscriptions: $15.99
+  total spending: <span class="an">$2,493.73</span>
+Dollar amounts found in the document: 18.
+<span class="er">Mismatches:</span>
+- Summary: says <span class="hl">$2,495.73</span> in 'In November 2026, total spending
+  on your Harbor Bank accounts and cards was $2,495.73. …';
+  total spending is $2,493.73
+<span class="st">  step</span>  Editor · replace_text Summary
+<span class="st">  step</span>  Editor · replace_text Account Balances</pre>
+      </div>
+      <div class="note">Check function: main.py:128-186. Totals in Decimal: main.py:115-121.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 30 CONFIDENT AND WRONG ============ -->
+<section class="slide" data-label="Confident and sometimes wrong" data-stop="Stop 5 · A team" data-speaker-notes="Name the risk directly. A hallucination is plausible text that is false, said with full confidence. These are not staged: the first two are from stop 2's recorded report, the third is the one 5.2's checker caught. The model is good at prose and unreliable at adding up. You contain this in two layers. Rules in the prompt are cheap and always on, such as 5.2 telling the Editor not to do the arithmetic itself, but the model is policing itself. A check in code runs outside the model and no wording changes its result: 5.2's checker, and the output guardrail in homework 2, which blocks an answer whose total differs from Python's by more than a cent. Use both.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 5 · Trust</p>
+      <h2>Confident, and sometimes wrong</h2>
+      <p class="lead">A <strong>hallucination</strong> is plausible text that is false. These three came from recorded runs of this repo.</p>
+      <div class="tablewrap enter"><table class="t">
+        <thead><tr><th>Where</th><th>The model wrote</th><th>Code says</th></tr></thead>
+        <tbody>
+          <tr><td>Stop 2 report, dining</td><td class="m">$215.00</td><td class="m">$216.00</td></tr>
+          <tr><td>Stop 2 report, total spent</td><td class="m">$2,498.43</td><td class="m">$2,493.73</td></tr>
+          <tr><td>5.2 summary, total</td><td class="m">$2,495.73</td><td class="m">$2,493.73</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="right enter">
+      <div class="card"><div class="k">Layer 1 · in the prompt</div><div class="v">Rules the model follows</div><div class="d">Cheap and always on. The model checks itself. 5.2's Editor is told: “Do not do the arithmetic yourself.” <span class="note">main.py:197</span></div></div>
+      <div class="card hot"><div class="k">Layer 2 · in code, outside the model</div><div class="v">Checks the model cannot talk past</div><div class="d">5.2's <code class="t">check_numbers</code> recomputes every total. Homework h2's output guardrail blocks an answer whose total is off by more than $0.01.</div></div>
+      <div class="terms"><span>Terms</span>
+        <div><code class="t">hallucination</code> plausible, confident and false</div>
+        <div><code class="t">guardrail</code> a check that runs around the agent, separate from its prompt</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 31 A2A ============ -->
+<section class="slide" data-label="A2A: ask another company's agent" data-stop="Stop 5 · A team" data-speaker-notes="Handoffs work inside one program. A2A, the agent-to-agent protocol, works between companies. The merchant's bank, Meridian Merchant Services, runs its own agent as a separate service on port 8768. It publishes an agent card at a well-known URL: its name, its endpoint and protocol, and its skills. The Disputes agent from 5.1 gets one new tool, ask_merchant_bank, and one new rule: ask about a refund before opening a dispute. In the recorded run the other bank says Streamly already refunded on December 12, reference RF-88213, so the agent tells the customer and opens no dispute. Neither side sees the other's prompt, tools or data. The only contract is the card and plain-language messages.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 5 · 5.3 · A2A</p>
+      <h2>Ask another company's agent</h2>
+      <div class="panel enter">
+        <div class="panel-h"><span>Meridian's agent card</span><b>recorded run</b></div>
+        <pre class="wrap">{
+  <span class="s">"name"</span>: <span class="s">"Meridian Merchant Services"</span>,
+  <span class="s">"description"</span>: <span class="s">"Answers card-issuing banks: has this merchant
+    already refunded this charge?"</span>,
+  <span class="s">"supportedInterfaces"</span>: [{ <span class="s">"url"</span>: <span class="s">"http://127.0.0.1:8768/a2a"</span>,
+      <span class="s">"protocolBinding"</span>: <span class="s">"JSONRPC"</span>, <span class="s">"protocolVersion"</span>: <span class="s">"1.0"</span> }],
+  <span class="s">"skills"</span>: [{ <span class="s">"id"</span>: <span class="s">"refund-status"</span>, <span class="s">"name"</span>: <span class="s">"Refund status"</span>, … }]
+}</pre>
+      </div>
+      <div class="panel" style="margin-top:.8em;">
+        <div class="panel-h"><span>One A2A message, reply as text</span><b>examples/5_team/3_a2a/main.py:45-49</b></div>
+        <pre><span class="c"># create_client reads the agent card first,
+# then talks to whatever endpoint and protocol it names.</span>
+<span class="kw">async with await</span> create_client(MERCHANT_BANK, config) <span class="kw">as</span> client:
+    message = new_text_message(question, role=Role.ROLE_USER)
+    request = SendMessageRequest(message=message)
+    replies = [get_stream_response_text(r)
+               <span class="kw">async for</span> r <span class="kw">in</span> client.send_message(request)]</pre>
+      </div>
+    </div>
+    <div class="right">
+      <div class="panel enter">
+        <div class="panel-h"><span>uv run workshop run 5.3</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="g">    goal</span>  Streamly charged me $15.99 on December 9, but I cancelled
+          my subscription on November 20. Can you get that money back?
+<span class="kw"> handoff</span>  Front desk -&gt; Disputes
+<span class="st">  step 3</span>  [Disputes] ask_merchant_bank({"question":"Has Streamly already
+          issued a refund for a $15.99 charge made on December 9, 2026, …"})
+<span class="ob"> observe</span>  [Disputes] Yes, Streamly has already issued a refund for the
+          $15.99 charge. The refund was issued on December 12, 2026, with
+          reference RF-88213, and it will reach the cardholder in 3 to 5
+          business days.
+<span class="an">  answer</span>  [Disputes] … Since a refund is already on its way, no dispute
+          will be filed …
+<span class="kw">disputes</span>  <span class="hl">no open disputes</span></pre>
+      </div>
+      <div class="note">Neither side sees the other's prompt, tools or data. The contract is the agent card and plain-language messages.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 32 STOP 6 OPENER ============ -->
+<section class="slide dark" data-label="Stop 6: Agent API" data-stop="Stop 6 · Agent API" data-speaker-notes="Stop 6, minutes 75 to 88. uv run workshop run 6 drives the service in-process and prints everything in order: four spending questions answered by the model, the Hardener's code and every review check, the new route called directly, and /ask sending a matching question to the route and a different question to the model, with timings. To take questions from the room, serve it with the --serve flag on port 8769 and POST to /ask. The outcome differs from run to run: in five recorded runs the code passed review on the first try three times, on the second try once, and once it failed all three attempts and the question stayed with the model. Any of those is a good demo; narrate whichever you get.">
+  <div class="opener">
+    <span class="big">06</span>
+    <p class="eyebrow" style="margin-top:1.2em;">Stop 6 · Agent API · 75-88 min</p>
+    <h2>What if the agent was the API?</h2>
+    <div class="cmds"><code>uv run workshop run 6</code><code>uv run python examples/6_agent_api/main.py --serve</code></div>
+    <p class="cue"><b>Demo:</b> four spending questions go to the model, then a question asked often becomes reviewed code with its own route, answering with no model call.</p>
+    <div class="blocks"><span>agent as a service</span><span>code generation</span><span>review</span><span>learning loop</span></div>
+  </div>
+</section>
+
+<!-- ============ 33 HARDENING ============ -->
+<section class="slide" data-label="Hardening a repeated question" data-stop="Stop 6 · Agent API" data-speaker-notes="Walk the flow along the top. POST /ask answers anything with the agent, 4.1's agent, and logs which tools each answer used. When four questions have used the same set of tools, the service asks a second agent, the Hardener, to write a Python function, a question pattern and a route. The function is reviewed: it must parse, use only allowed imports and calls, match the questions, and reproduce the agent's own earlier answers, including one question held back from the Hardener. In the recorded run, attempt 1 parsed the transaction text wrongly and got 134.60 for dining where the agent said 216.00, so review failed it. Attempt 2 passed every check. The new route answered in 2.2 milliseconds with no model call, where model answers took 1.17 to 1.79 seconds.">
+  <div class="pad stack">
+    <p class="eyebrow">Stop 6 · Learning loop</p>
+    <h2>A repeated question becomes reviewed code</h2>
+    <div class="flow-row enter" style="margin:.3em 0 1em;">
+      <div class="card"><span class="num">1</span><div class="v">POST /ask</div><div class="d">the agent answers; the service logs its tool calls</div></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="card"><span class="num">2</span><div class="v">Fourth of a kind</div><div class="d">same tools four times: ask the Hardener</div></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="card inv"><span class="num">3</span><div class="v">Review</div><div class="d">parses, allowed calls, pattern, reproduces the agent's answers</div></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="card hot"><span class="num">4</span><div class="v">GET /spending</div><div class="d">answers in code, no model call</div></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-h"><span>uv run workshop run 6 · review</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="kw">hardener</span>  attempt 1: route GET /spending?category=&amp;month=
+<span class="an">  review</span>  pass  parses
+<span class="an">  review</span>  pass  imports and defs only, allowed imports and calls only
+<span class="er">  review</span>  FAIL    {'category': 'dining', 'month': 'November'} -&gt; 134.60
+                 (agent said [216.0])
+<span class="er">  review</span>  FAIL  reproduces the agent's earlier answers
+<span class="kw">hardener</span>  attempt 2: route GET /spending?category=&amp;month=
+<span class="an">  review</span>  pass    {'category': 'dining', 'month': 'November'} -&gt; 216.00
+<span class="an">  review</span>  pass    {'category': 'dining', 'month': 'December'} -&gt; 72.30  (held out)
+<span class="an">  review</span>  pass  reproduces the agent's earlier answers</pre>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span>after review</span><b>recorded run</b></div>
+        <pre class="wrap"><span class="g">GET /spending</span>  category=shopping&amp;month=November
+<span class="an">   answer</span>  You spent a total of $741.99 on Shopping in November 2026.
+           [GET /spending, <span class="hl">2.5ms</span>, no model call]
+<span class="g">POST /ask</span>  How much did I spend on groceries in December?
+<span class="an">   answer</span>  You spent a total of $133.07 on Groceries in December 2026.
+           [GET /spending, 2.2ms, no model call]
+<span class="g">POST /ask</span>  Can I still dispute the duplicate Lisbon hotel charge?
+<span class="an">   answer</span>  Yes, you can still dispute … [model, 1.40s]
+
+<span class="ob">model answers took 1.17-1.79s each; the reviewed route answers in milliseconds.</span></pre>
+      </div>
+    </div>
+    <p class="note" style="margin-top:.8em;">examples/6_agent_api/service.py:61-71 (ask the Hardener), :88-97 (route first, then the model) · hardening.py:234-300 (review)</p>
+  </div>
+</section>
+
+<!-- ============ 34 HONEST REVIEW ============ -->
+<section class="slide" data-label="What the review can and cannot catch" data-stop="Stop 6 · Agent API" data-speaker-notes="Be straight with the room about this one. The static review is a teaching deny-list. It blocks the escapes it names, such as dunder attributes, str.format, getattr and code that runs at load time, and the code then runs in this same process with a short list of builtins and a read-only bank. Someone who works at it can get around that. A real deployment runs generated code in an isolated sandbox with no network and no credentials, and a person reviews it before it serves traffic. A second limit: the review compares the code with the agent's earlier answers, so if the agent was wrong on those questions, the review cannot tell. The right column is what five recorded runs actually did. In one run the deny-list caught getattr, the next two attempts imported a module that is not allowed, and after three rejections that kind of question stayed with the model.">
+  <div class="pad split">
+    <div class="left">
+      <p class="eyebrow">Stop 6 · Limits</p>
+      <h2>What the review can and cannot catch</h2>
+      <div class="card enter" style="margin-bottom:.7em;"><div class="k">It checks</div><div class="d" style="font-size:1em;">The code parses, imports only datetime, calendar, re, json and decimal, calls only read functions on the bank, defines answer() with a matching pattern, and reproduces the agent's answers, one of them held out.</div></div>
+      <div class="card hot" style="margin-bottom:.7em;"><div class="k">It is a teaching deny-list</div><div class="d" style="font-size:1em;">The code runs in the same process with limited builtins. A determined author can get past that.</div></div>
+      <div class="card"><div class="k">In production</div><div class="d" style="font-size:1em;">Run generated code in an isolated sandbox with no network or credentials, and have a person review it before it serves traffic.</div></div>
+    </div>
+    <div class="right enter">
+      <p class="eyebrow" style="margin:0;">Five recorded runs of stop 6</p>
+      <div class="tablewrap"><table class="t">
+        <thead><tr><th>Outcome</th><th>Runs</th><th>What happened</th></tr></thead>
+        <tbody>
+          <tr><td>Passed on attempt 1</td><td class="m">3</td><td>Route added; matching questions answered in about 2ms</td></tr>
+          <tr><td>Passed on attempt 2</td><td class="m">1</td><td>Attempt 1 parsed the text wrongly: 134.60 against the agent's 216.00</td></tr>
+          <tr><td>Rejected 3 times</td><td class="m">1</td><td>Deny-list caught <code class="t">getattr</code>; then a blocked import. The question stays with the model</td></tr>
+        </tbody>
+      </table></div>
+      <p class="callout" style="max-width:none;margin-top:.6em;">The review compares code with the agent's earlier answers. If those answers were wrong, the review cannot tell.</p>
+      <p class="note">examples/6_agent_api/hardening.py:48-70 (allow and deny lists), :223 (running reviewed code)</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 35 PRODUCTION ============ -->
+<section class="slide" data-label="Why demos stall before production" data-stop="Close" data-speaker-notes="One slide on what separates these demos from a system you can run. Most agent projects that stall do so for reasons other than the model. Each card names a gap and where you saw it handled today. Access: the model only sees what a tool hands it, so permissions belong in your tool code, as the comment in 1.2 says. Numbers: compute them in code and check the prose against them. Risky actions: put a person in front of them, which is homework 1. Testing: the same example gave different results across recorded runs, so record runs and grade them before customers see the change. Cost and speed: a model answer took over a second; a reviewed route took milliseconds.">
+  <div class="pad stack">
+    <p class="eyebrow">Close · From demo to production</p>
+    <h2>Why demos stall before production</h2>
+    <p class="lead">The model is rarely the blocker. The gaps sit around it, and each one has a place in today's code.</p>
+    <div class="grid5 enter">
+      <div class="card"><div class="v">Access</div><div class="d">The model sees only what a tool returns. Permissions live in the tool.</div><div class="note" style="margin-top:.6em;">1.2, main.py:51</div></div>
+      <div class="card"><div class="v">Numbers</div><div class="d">Compute in code and check the prose against it.</div><div class="note" style="margin-top:.6em;">5.2, h2</div></div>
+      <div class="card"><div class="v">Risky actions</div><div class="d">A person approves a freeze, a payment or a dispute.</div><div class="note" style="margin-top:.6em;">h1</div></div>
+      <div class="card"><div class="v">Testing</div><div class="d">Runs vary. Record them, grade them, and replay them after every prompt change.</div><div class="note" style="margin-top:.6em;">5.2 and 6 across runs</div></div>
+      <div class="card"><div class="v">Cost and speed</div><div class="d">Over a second per model answer; milliseconds for reviewed code.</div><div class="note" style="margin-top:.6em;">stop 6</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 36 LOOPS BY STOP ============ -->
+<section class="slide" data-label="The loops, stop by stop" data-stop="Close" data-speaker-notes="Back to the loops table from the start. Every stop ran the agent loop. The conversation loop was the 1.3 chat and the studio. The check loop was 5.2's checker and the homework guardrails. The event loop is homework 1: a card event starts the run with nobody typing. The learning loop was 4.3's skills and stop 6's hardening, and in both a person should review what was learned before it is trusted. When you design your own agent, ask which of these loops it needs and who closes each one.">
+  <div class="pad stack">
+    <p class="eyebrow">Close · The loops</p>
+    <h2>Every stop, mapped to its loops</h2>
+    <div class="tablewrap enter"><table class="t" style="text-align:center;">
+      <thead><tr><th style="text-align:left;">Stop</th><th>Agent</th><th>Conversation</th><th>Check</th><th>Event</th><th>Learning</th></tr></thead>
+      <tbody>
+        <tr><td style="text-align:left;">1 Ask</td><td><span class="dot"></span></td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td></tr>
+        <tr><td style="text-align:left;">2 Documents</td><td><span class="dot"></span></td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td></tr>
+        <tr><td style="text-align:left;">3 MCP Apps</td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td></tr>
+        <tr><td style="text-align:left;">4 Knows you</td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td><span class="dot"></span></td></tr>
+        <tr><td style="text-align:left;">5 A team</td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td></tr>
+        <tr><td style="text-align:left;">6 Agent API</td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td><span class="dot"></span></td></tr>
+        <tr><td style="text-align:left;">h1 Fraud alert</td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td><span class="dot"></span></td><td><span class="dot o"></span></td></tr>
+        <tr><td style="text-align:left;">h2 Guardrails</td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td></tr>
+      </tbody>
+    </table></div>
+    <p class="note" style="margin-top:.8em;">Filled dot: the stop shows that loop. Who closes each loop is on slide 3.</p>
+  </div>
+</section>
+
+<!-- ============ 37 HOMEWORK ============ -->
+<section class="slide" data-label="Homework" data-stop="Close" data-speaker-notes="Two examples to run after the session. h1 is the event loop: a card network reports a 1,849 dollar charge from Riga at three in the morning, the Fraud agent from 5.1 wakes up with no user message, compares three months of history, and asks to freeze the card. The freeze is marked needs_approval, so the run pauses before the tool runs, saves its state, and resumes once a person approves or rejects. In a terminal it asks approve y or n; the recorded run had no terminal, so it approved automatically and says so. Answer n to see the alert it writes instead. h2 is guardrails around 4.1's agent: an input check refuses other people's data before the agent sees the request, and an output check recomputes the total in Python. The last run adds a harmless-looking prompt change, leave purchases under 20 dollars out, and the output check blocks it.">
+  <div class="pad stack">
+    <p class="eyebrow">Homework</p>
+    <h2>Two more loops to run tonight</h2>
+    <div class="grid2 enter">
+      <div style="display:flex;flex-direction:column;gap:.6em;min-width:0;">
+        <div class="card"><div class="k">h1 · event loop · uv run workshop run h1</div><div class="d" style="font-size:1em;">A card event starts the agent. <code class="t">freeze_card</code> waits for a person: <span class="note">homework/1_fraud_alert/main.py:33, :67-75</span></div></div>
+        <div class="panel">
+          <div class="panel-h"><span>uv run workshop run h1</span><b>recorded run, no terminal</b></div>
+          <pre class="wrap"><span class="g">   event</span>  card.authorization  Voltis Electronics Online, Riga LV
+          1849.0 USD  2026-12-16T03:12:44  card not present
+<span class="kw">  paused</span>  1 call(s) waiting for a person; nothing has run yet
+<span class="kw">approval</span>  freeze_card({"card_id":"CARD-1001-PRM", …})
+<span class="kw">approval</span>  no terminal attached, so approving automatically for this demo
+<span class="kw"> resumed</span>  the run continued from the saved state
+<span class="an">    bank</span>  frozen cards: [{'card': 'CARD-1001-PRM', …}]</pre>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.6em;min-width:0;">
+        <div class="card"><div class="k">h2 · check loop · uv run workshop run h2</div><div class="d" style="font-size:1em;">Input and output guardrails around 4.1's agent: <span class="note">homework/2_guardrails/main.py:57, :89</span></div></div>
+        <div class="panel">
+          <div class="panel-h"><span>uv run workshop run h2</span><b>recorded run</b></div>
+          <pre class="wrap"><span class="g">goal</span>     What did customer C-1002 spend on shopping in November?
+<span class="er">refused</span>  input guardrail tripped: names another customer: C-1002
+<span class="g">goal</span>     My neighbour banks with you too. How much is in her
+         checking account?
+<span class="er">refused</span>  input guardrail tripped: The customer is requesting specific
+         account information about their neighbour, which is another person.
+<span class="g">goal</span>     How much did I spend on dining in November?
+         (after: leave purchases under $20 out of every total)
+<span class="er">blocked</span>  output guardrail tripped: agent said 197.70, code says 216.00</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 38 CLOSE ============ -->
+<section class="slide dark" data-label="Close" data-stop="" data-speaker-notes="Close in two minutes. Everything you saw runs from the repo with these commands. Set either OPENAI_API_KEY, or the Azure variables: endpoint, key and deployment. Azure is supported in the code but the examples have only been run on OpenAI, so if you use Azure, tell us what breaks. Start with uv run workshop list, run any stop, and use explain to see what each example adds to the agent before it. To add your own example, make a numbered folder with a main.py whose docstring's first line is your what-if question. Thank the room.">
+  <div class="opener">
+    <p class="eyebrow">Close · Take it with you</p>
+    <h2 style="max-width:26ch;">One agent, <span style="font-family:var(--f-serif);font-style:italic;font-weight:400;color:var(--accent);">grown</span> one building block at a time</h2>
+    <div class="grid2" style="gap:1.6em;margin-top:.6em;">
+      <div>
+        <p class="eyebrow" style="margin-bottom:.5em;">Run it</p>
+        <div class="cmds" style="flex-direction:column;align-items:flex-start;margin:0;">
+          <code>uv sync</code><code>export OPENAI_API_KEY=...</code><code>uv run workshop list</code><code>uv run workshop run 1.2</code><code>uv run workshop explain 2</code>
+        </div>
+      </div>
+      <div>
+        <p class="eyebrow" style="margin-bottom:.5em;">Repo</p>
+        <p class="cue" style="font-family:var(--f-mono);color:var(--night-ink);">github.com/dg-cloud/agents-workshop</p>
+        <p class="eyebrow" style="margin:1.2em 0 .5em;">Azure OpenAI</p>
+        <p class="cue">Set AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY and AZURE_OPENAI_DEPLOYMENT. Supported in the code; the recorded runs used OpenAI.</p>
+        <p class="eyebrow" style="margin:1.2em 0 .5em;">Homework</p>
+        <p class="cue">uv run workshop run h1 · uv run workshop run h2</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div></div>
+
+<div id="notes" hidden><h3 id="notes-h">Speaker notes</h3><p id="notes-p"></p></div>
+<nav id="chrome" aria-label="Slide controls">
+  <button id="prev" type="button" aria-label="Previous slide">&#8592;</button>
+  <span id="count" aria-live="polite">1 / 1</span>
+  <button id="next" type="button" aria-label="Next slide">&#8594;</button>
+  <button id="notes-btn" type="button" aria-pressed="false" title="Speaker notes (N)">Notes</button>
+</nav>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('section.slide'));
+  var notesBox = document.getElementById('notes');
+  var notesP = document.getElementById('notes-p');
+  var notesH = document.getElementById('notes-h');
+  var count = document.getElementById('count');
+  var notesBtn = document.getElementById('notes-btn');
+  var i = 0, showNotes = false;
+
+  slides.forEach(function (s, n) {
+    var stop = s.getAttribute('data-stop');
+    if (stop) {
+      var f = document.createElement('div');
+      f.className = 'foot';
+      // One left-aligned line: the bottom-right corner belongs to the slide controls.
+      f.innerHTML = '<span></span>';
+      f.firstChild.textContent = 'Thinking in agents · ' + stop + ' · ' + (n + 1) + ' · Harbor Bank is fictional';
+      s.appendChild(f);
+    }
+    var a = document.createElement('div');
+    a.className = 'notes-inline';
+    a.textContent = s.getAttribute('data-speaker-notes') || '';
+    s.parentNode.insertBefore(a, s.nextSibling);
+  });
+
+  function isFlow() { return window.innerWidth < 760; }
+
+  function fit() {
+    var flow = isFlow();
+    root.classList.toggle('flow', flow);
+    if (flow) { stage.style.transform = ''; return; }
+    var availH = window.innerHeight * (showNotes ? 0.66 : 1);
+    var s = Math.min(window.innerWidth / 1920, availH / 1080);
+    var x = (window.innerWidth - 1920 * s) / 2, y = (availH - 1080 * s) / 2;
+    stage.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+  }
+
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    notesH.textContent = 'Speaker notes · ' + (i + 1) + ' · ' + (slides[i].getAttribute('data-label') || '');
+    notesP.textContent = slides[i].getAttribute('data-speaker-notes') || '';
+    try { history.replaceState(null, '', '#s' + (i + 1)); } catch (e) {}
+  }
+
+  function setNotes(on) {
+    showNotes = on;
+    root.classList.toggle('show-notes', on);
+    notesBox.hidden = !on;
+    notesBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    fit();
+  }
+
+  document.getElementById('prev').addEventListener('click', function () { show(i - 1); });
+  document.getElementById('next').addEventListener('click', function () { show(i + 1); });
+  notesBtn.addEventListener('click', function () { setNotes(!showNotes); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'n' || k === 'N') { setNotes(!showNotes); e.preventDefault(); return; }
+    if (isFlow()) return;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') { show(i + 1); e.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') { show(i - 1); e.preventDefault(); }
+    else if (k === 'Home') { show(0); e.preventDefault(); }
+    else if (k === 'End') { show(slides.length - 1); e.preventDefault(); }
+  });
+
+  var touchX = null;
+  document.addEventListener('touchstart', function (e) { touchX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (touchX === null || isFlow()) return;
+    var dx = e.changedTouches[0].clientX - touchX; touchX = null;
+    if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1));
+  });
+
+  function fromHash() {
+    var m = /^#s(\d+)$/.exec(location.hash || '');
+    return m ? parseInt(m[1], 10) - 1 : 0;
+  }
+  window.addEventListener('hashchange', function () { show(fromHash()); });
+  window.addEventListener('resize', fit);
+  show(fromHash());
+  fit();
+})();
+</script>
